@@ -69,6 +69,15 @@ Singleton {
                 property bool inhibit: false
             }
 
+            property JsonObject gameMode: JsonObject {
+                // Power mode selected before game mode pinned "performance", restored when it
+                // is switched off. Persisted rather than held in the toggle: game mode's own
+                // on/off state lives in the Hyprland config and so outlives the shell, which
+                // means the value to restore has to outlive it too. Empty = game mode is off,
+                // or was on before this option existed.
+                property string previousPowerMode: ""
+            }
+
             property JsonObject overlay: JsonObject {
                 property list<string> open: ["recorder", "volumeMixer", "resources"]
                 property JsonObject floatingImage: JsonObject {
