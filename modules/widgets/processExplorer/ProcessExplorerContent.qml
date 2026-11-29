@@ -1436,40 +1436,6 @@ M3.DialogCard {
                                     RowLayout {
                                         spacing: Appearance.spacing.xs
 
-                                        StyledText {
-                                            Layout.preferredWidth: Appearance.spacing.xxl + Appearance.spacing.xs
-                                            text: "Nice"
-                                            font.pixelSize: Appearance.font.pixelSize.smaller
-                                            color: Appearance.colors.colSubtext
-                                        }
-                                        M3.IconButton {
-                                            size: "xsmall"
-                                            variant: "tonal"
-                                            materialIcon: "remove"
-                                            tooltip: "Raise priority"
-                                            enabled: (detail.process?.nice ?? -20) > -20
-                                            onClicked: SystemMonitor.renice(detail.process.pid, detail.process.name, detail.process.nice - 1)
-                                        }
-                                        StyledText {
-                                            Layout.preferredWidth: Appearance.spacing.xxl
-                                            horizontalAlignment: Text.AlignHCenter
-                                            text: detail.process?.nice ?? 0
-                                            font.family: Appearance.font.family.monospace
-                                            font.pixelSize: Appearance.font.pixelSize.smallie
-                                            color: Appearance.colors.colOnSurface
-                                        }
-                                        M3.IconButton {
-                                            size: "xsmall"
-                                            variant: "tonal"
-                                            materialIcon: "add"
-                                            tooltip: "Lower priority"
-                                            enabled: (detail.process?.nice ?? 19) < 19
-                                            onClicked: SystemMonitor.renice(detail.process.pid, detail.process.name, detail.process.nice + 1)
-                                        }
-                                    }
-                                    RowLayout {
-                                        spacing: Appearance.spacing.xs
-
                                         M3.Button {
                                             visible: detail.stopped
                                             variant: "tonal"
