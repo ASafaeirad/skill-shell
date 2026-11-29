@@ -308,11 +308,6 @@ M3.DialogCard {
             Layout.leftMargin: Appearance.spacing.lg
             spacing: Appearance.spacing.s
 
-            MaterialSymbol {
-                text: "monitoring"
-                iconSize: Appearance.font.pixelSize.larger
-                color: Appearance.colors.colPrimary
-            }
             StyledText {
                 text: "Process Explorer"
                 font.pixelSize: Appearance.font.pixelSize.small
