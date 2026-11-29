@@ -313,16 +313,8 @@ M3.DialogCard {
                 font.pixelSize: Appearance.font.pixelSize.small
                 color: Appearance.colors.colOnSurface
             }
-            StyledText {
-                Layout.leftMargin: Appearance.spacing.xs
+            Item {
                 Layout.fillWidth: true
-                elide: Text.ElideRight
-                text: root.sample
-                    ? `${root.sample.user}@${root.sample.host} · up ${SystemMonitor.formatUptime(root.sample.uptime)} · load ${root.sample.load.map(value => value.toFixed(2)).join(" ")}`
-                    : "Sampling…"
-                font.family: Appearance.font.family.monospace
-                font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colSubtext
             }
             M3.IconButton {
                 size: "xsmall"
