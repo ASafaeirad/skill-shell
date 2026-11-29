@@ -515,52 +515,7 @@ M3.DialogCard {
                             Layout.fillHeight: true
                         }
 
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Appearance.spacing.xs
 
-                            Repeater {
-                                model: [
-                                    { label: "Tasks", value: String(root.sample?.tasks ?? "—") },
-                                    { label: "Running", value: String(root.sample?.running ?? "—") },
-                                    { label: "Threads", value: String(root.sample?.threads ?? "—") },
-                                    { label: "Power", value: root.sample?.power != null ? `${root.fixed1(root.sample.power)} W` : "—" }
-                                ]
-
-                                delegate: Rectangle {
-                                    id: tile
-
-                                    required property var modelData
-
-                                    Layout.fillWidth: true
-                                    Layout.preferredWidth: 1
-                                    implicitHeight: tileColumn.implicitHeight + Appearance.spacing.s * 2
-                                    radius: Appearance.rounding.small
-                                    color: Appearance.colors.colLayer2
-
-                                    ColumnLayout {
-                                        id: tileColumn
-
-                                        anchors.fill: parent
-                                        anchors.margins: Appearance.spacing.s
-                                        anchors.leftMargin: Appearance.spacing.m
-                                        spacing: Appearance.spacing.xxs
-
-                                        StyledText {
-                                            text: tile.modelData.label
-                                            font.pixelSize: Appearance.font.pixelSize.smallest
-                                            color: Appearance.colors.colSubtext
-                                        }
-                                        StyledText {
-                                            text: tile.modelData.value
-                                            font.family: Appearance.font.family.monospace
-                                            font.pixelSize: Appearance.font.pixelSize.smallie
-                                            color: Appearance.colors.colOnSurface
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -959,6 +914,51 @@ M3.DialogCard {
 
                             Item {
                                 Layout.fillHeight: true
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: Appearance.spacing.xs
+
+                                Repeater {
+                                    model: [
+                                        { label: "Tasks", value: String(root.sample?.tasks ?? "—") },
+                                        { label: "Running", value: String(root.sample?.running ?? "—") },
+                                        { label: "Threads", value: String(root.sample?.threads ?? "—") }
+                                    ]
+
+                                    delegate: Rectangle {
+                                        id: tile
+
+                                        required property var modelData
+
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 1
+                                        implicitHeight: tileColumn.implicitHeight + Appearance.spacing.s * 2
+                                        radius: Appearance.rounding.small
+                                        color: Appearance.colors.colLayer2
+
+                                        ColumnLayout {
+                                            id: tileColumn
+
+                                            anchors.fill: parent
+                                            anchors.margins: Appearance.spacing.s
+                                            anchors.leftMargin: Appearance.spacing.m
+                                            spacing: Appearance.spacing.xxs
+
+                                            StyledText {
+                                                text: tile.modelData.label
+                                                font.pixelSize: Appearance.font.pixelSize.smallest
+                                                color: Appearance.colors.colSubtext
+                                            }
+                                            StyledText {
+                                                text: tile.modelData.value
+                                                font.family: Appearance.font.family.monospace
+                                                font.pixelSize: Appearance.font.pixelSize.smallie
+                                                color: Appearance.colors.colOnSurface
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
