@@ -1146,6 +1146,29 @@ M3.DialogCard {
                                 spacing: 0
                                 boundsBehavior: Flickable.StopAtBounds
 
+                                add: Transition {
+                                    id: processEnter
+
+                                    ParallelAnimation {
+                                        NumberAnimation {
+                                            property: "y"
+                                            from: processEnter.ViewTransition.destination.y - processEnter.ViewTransition.item.height
+                                            to: processEnter.ViewTransition.destination.y
+                                            duration: Appearance.animation.elementMove.duration
+                                            easing.type: Appearance.animation.elementMove.type
+                                            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+                                        }
+                                        NumberAnimation {
+                                            property: "opacity"
+                                            from: 0
+                                            to: 1
+                                            duration: Appearance.animation.elementMove.duration
+                                            easing.type: Appearance.animation.elementMove.type
+                                            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+                                        }
+                                    }
+                                }
+
                                 delegate: M3.ListItem {
                                     id: row
 
