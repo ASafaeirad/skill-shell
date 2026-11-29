@@ -21,6 +21,7 @@ Singleton {
     property var overlay: null
     property var pass: null
     property var pinentry: null
+    property var processExplorer: null
     property var popup: null
     property var region: null
     property var regionSelector: null

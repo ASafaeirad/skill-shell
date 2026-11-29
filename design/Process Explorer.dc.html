@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Process Explorer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/skill-shell-9a9edf7b-7565-4dcb-a294-aed24a156f29/tokens.css">
+<script src="_ds/skill-shell-9a9edf7b-7565-4dcb-a294-aed24a156f29/_ds_bundle.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&amp;family=Space+Grotesk:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+  body { margin: 0; background: #0c0a0a; }
+  a { color: var(--qs-colPrimary); }
+  a:hover { color: var(--qs-colPrimaryHover); }
+  .ms { font-family: "Material Symbols Rounded"; font-weight: 400; font-style: normal; line-height: 1; text-transform: none; display: inline-block; white-space: nowrap; direction: ltr; font-variation-settings: 'opsz' 24; }
+  .mono { font-family: 'JetBrains Mono NF', 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .pe-btn { border: none; margin: 0; font: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .pe-btn:focus-visible, .pe-input:focus-visible { outline: 2px solid var(--qs-colPrimary); outline-offset: 2px; }
+  .pe-bar { transition: width var(--qs-duration-elementResize) var(--qs-ease-standard); }
+  .pe-scroll::-webkit-scrollbar { width: 8px; }
+  .pe-scroll::-webkit-scrollbar-thumb { background: var(--qs-colOutlineVariant); border-radius: 9999px; }
+  .pe-scroll::-webkit-scrollbar-track { background: transparent; }
+  @keyframes pe-toast { from { transform: translate(-50%, 12px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+  .pe-toast { animation: pe-toast var(--qs-duration-elementMoveEnter) var(--qs-ease-expressiveDefaultSpatial); }
+  @keyframes pe-pop { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .pe-pop { animation: pe-pop var(--qs-duration-menuDecel) var(--qs-ease-expressiveDefaultSpatial); }
+</style>
+</helmet>
+
+<div style="min-height: 100vh; box-sizing: border-box; padding: 48px 24px 64px; font-family: 'Google Sans Flex', 'Space Grotesk', system-ui, sans-serif; color: var(--qs-colOnLayer1); background: radial-gradient(120% 80% at 70% -10%, #241d1f 0%, #14100f 45%, #0c0a0a 100%); display: flex; align-items: flex-start; justify-content: center;">
+
+  <div style="position: relative; width: 1180px; border-radius: var(--qs-rounding-windowRounding); background: var(--qs-colBackgroundSurfaceContainer); border: 1px solid var(--qs-colLayer0Border); box-shadow: 0 18px 40px var(--qs-colShadow); overflow: hidden; backdrop-filter: blur(20px);">
+
+    <!-- Title bar -->
+    <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--qs-colLayer0Border);">
+      <span class="ms" aria-hidden="true" style="font-size: 20px; color: var(--qs-colPrimary);">monitoring</span>
+      <span style="font-size: var(--qs-text-small); color: var(--qs-colOnSurface);">Process Explorer</span>
+      <span class="mono" style="font-size: var(--qs-text-smaller); color: var(--qs-colSubtext); margin-left: 6px;">skill@arch · up 3d 4h 12m · load {{ loadAvg }}</span>
+      <div style="flex: 1;"></div>
+
+      <div role="group" aria-label="Refresh rate" style="display: flex; gap: 3px; background: var(--qs-colLayer1); padding: 3px; border-radius: var(--qs-rounding-full);">
+        <sc-for list="{{ rates }}" as="r" hint-placeholder-count="3">
+          <button type="button" class="pe-btn mono" onClick="{{ r.onClick }}" aria-pressed="{{ r.pressed }}" style="height: 26px; padding: 0 10px; border-radius: var(--qs-rounding-full); font-size: var(--qs-text-smaller); background: {{ r.bg }}; color: {{ r.fg }};">{{ r.label }}</button>
+        </sc-for>
+      </div>
+      <button type="button" class="pe-btn" onClick="{{ togglePause }}" aria-label="{{ pauseLabel }}" title="{{ pauseLabel }} (P)" style="width: 32px; height: 32px; border-radius: var(--qs-rounding-full); background: {{ pauseBg }}; color: {{ pauseFg }};" style-hover="background: var(--qs-colSurfaceContainerHighestHover);">
+        <span class="ms" aria-hidden="true" style="font-size: 18px;">{{ pauseIcon }}</span>
+      </button>
+      <button type="button" class="pe-btn" aria-label="Close" style="width: 32px; height: 32px; border-radius: var(--qs-rounding-full); background: transparent; color: var(--qs-colSubtext);" style-hover="background: var(--qs-colLayer2Hover); color: var(--qs-colOnLayer2);">
+        <span class="ms" aria-hidden="true" style="font-size: 18px;">close</span>
+      </button>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 10px;">
+
+      <!-- CPU -->
+      <section aria-label="CPU" style="display: flex; gap: 16px; padding: 14px 16px; border-radius: var(--qs-rounding-normal); background: var(--qs-colLayer1);">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px;">
+          <div style="display: flex; align-items: baseline; gap: 10px;">
+            <span class="ms" aria-hidden="true" style="font-size: 17px; color: var(--qs-colPrimary); align-self: center;">memory</span>
+            <span style="font-size: var(--qs-text-smallest); color: var(--qs-colSubtext); letter-spacing: 0.08em;">CPU</span>
+            <span class="mono" style="font-size: var(--qs-text-huge); color: var(--qs-colOnSurface);">{{ cpuPct }}%</span>
+            <span style="font-size: var(--qs-text-smaller); color: var(--qs-colSubtext);">Ryzen 7 7840U · 8 cores / 16 threads</span>
+            <div style="flex: 1;"></div>
+            <span class="mono" style="font-size: var(--qs-text-smaller); color: var(--qs-colSubtext);">{{ cpuFreq }} GHz</span>
+            <span class="mono" style="font-size: var(--qs-text-smaller); color: {{ tempColor }};">{{ cpuTemp }}°C</span>
+          </div>
+          <div style="position: relative; height: 118px; border-radius: var(--qs-rounding-small); background: var(--qs-colLayer1); overflow: hidden;">
+            <svg viewBox="0 0 600 100" preserveAspectRatio="none" width="100%" height="100%" role="img" aria-label="CPU usage over the last 60 samples" style="display: block;">
+              <line x1="0" y1="25" x2="600" y2="25" stroke="var(--qs-colOutlineVariant)" stroke-width="1" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"></line>
+              <line x1="0" y1="50" x2="600" y2="50" stroke="var(--qs-colOutlineVariant)" stroke-width="1" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"></line>
+              <line x1="0" y1="75" x2="600" y2="75" stroke="var(--qs-colOutlineVariant)" stroke-width="1" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"></line>
+              <path d="{{ cpuArea }}" fill="var(--qs-colPrimary)" fill-opacity="0.16"></path>
+              <path d="{{ cpuLine }}" fill="none" stroke="var(--qs-colPrimary)" stroke-width="1.75" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+            </svg>
+            <span class="mono" style="position: absolute; left: 8px; top: 4px; font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);">100</span>
+            <span class="mono" style="position: absolute; left: 8px; bottom: 4px; font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);">0</span>
+            <span class="mono" style="position: absolute; right: 8px; bottom: 4px; font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);">{{ historySpan }}</span>
+          </div>
+        </div>
+
+        <div style="width: 360px; flex: none; display: flex; flex-direction: column; gap: 8px; padding-top: 4px;">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 7px;">
+            <sc-for list="{{ cores }}" as="c" hint-placeholder-count="8">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="mono" style="width: 22px; font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);">{{ c.label }}</span>
+                <div style="flex: 1; height: 6px; border-radius: var(--qs-rounding-full); background: var(--qs-colSurfaceContainerHighest); overflow: hidden;">
+                  <div class="pe-bar" style="height: 6px; border-radius: var(--qs-rounding-full); width: {{ c.pct }}%; background: {{ c.color }};"></div>
+                </div>
+                <span class="mono" style="width: 34px; text-align: right; font-size: var(--qs-text-smaller); color: var(--qs-colOnLayer1);">{{ c.pct }}%</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display: flex; gap: 6px; margin-top: auto;">
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--qs-rounding-small); background: var(--qs-colLayer2);">
+              <span style="font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);">Tasks</span>
+              <span class="mono" style="font-size: var(--qs-text-smallie); color: var(--qs-colOnSurface);">{{ procCount }}</span>
+            </div>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--qs-rounding-small); background: var(--qs-colLayer2);">
+              <span style="font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);">Running</span>
+              <span class="mono" style="font-size: var(--qs-text-smallie); color: var(--qs-colOnSurface);">{{ runningCount }}</span>
+            </div>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--qs-rounding-small); background: var(--qs-colLayer2);">
+              <span style="font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);">Threads</span>
+              <span class="mono" style="font-size: var(--qs-text-smallie); color: var(--qs-colOnSurface);">{{ threadCount }}</span>
+            </div>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--qs-rounding-small); background: var(--qs-colLayer2);">
+              <span style="font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);">Power</span>
+              <span class="mono" style="font-size: var(--qs-text-smallie); color: var(--qs-colOnSurface);">{{ watts }} W</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div style="display: flex; gap: 10px; align-items: stretch;">
+
+        <!-- Left column: memory, disks, network -->
+        <div style="width: 340px; flex: none; display: flex; flex-direction: column; gap: 10px;">
+
+          <section aria-label="Memory" style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--qs-rounding-normal); background: var(--qs-colLayer1);">
+            <div style="display: flex; align-items: baseline; gap: 8px;">
+              <span class="ms" aria-hidden="true" style="font-size: 17px; color: var(--qs-colPrimary); align-self: center;">memory_alt</span>
+              <span style="font-size: var(--qs-text-smallest); color: var(--qs-colSubtext); letter-spacing: 0.08em;">MEMORY</span>
+              <div style="flex: 1;"></div>
+              <span class="mono" style="font-size: var(--qs-text-smallie); color: var(--qs-colOnSurface);">{{ memUsed }}</span>
+              <span class="mono" style="font-size: var(--qs-text-smaller); color: var(--qs-colSubtext);">/ 32.0 GiB</span>
+            </div>
+            <div style="display: flex; height: 10px; border-radius: var(--qs-rounding-full); overflow: hidden; gap: 2px; background: var(--qs-colSurfaceContainerHighest);">
+              <div class="pe-bar" style="width: {{ memUsedPct }}%; background: var(--qs-colPrimary);"></div>
+              <div class="pe-bar" style="width: {{ memCachePct }}%; background: var(--qs-colSecondaryContainer);"></div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 5px;">
+              <sc-for list="{{ memRows }}" as="m" hint-placeholder-count="4">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: {{ m.swatch }};"></span>
+                  <span style="flex: 1; font-size: var(--qs-text-smaller); color: var(--qs-colOnLayer1);">{{ m.label }}</span>
+                  <span class="mono" style="font-size: var(--qs-text-smaller); color: var(--qs-colOnLayer1);">{{ m.value }}</span>
+                  <span class="mono" style="width: 36px; text-align: right; font-size: var(--qs-text-smaller); color: var(--qs-colSubtext);">{{ m.pct }}%</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; padding-top: 4px; border-top: 1px solid var(--qs-colOutlineVariant);">
+              <span style="font-size: var(--qs-text-smaller); color: var(--qs-colOnLayer1); padding-top: 6px;">Swap</span>
+              <div style="flex: 1; height: 4px; margin-top: 6px; border-radius: var(--qs-rounding-full); background: var(--qs-colSurfaceContainerHighest); overflow: hidden;">
+                <div style="width: 7%; height: 4px; background: var(--qs-colTertiary);"></div>
+              </div>
+              <span class="mono" style="font-size: var(--qs-text-smaller); color: var(--qs-colSubtext); padding-top: 6px;">0.6 / 8.0 GiB</span>
+            </div>
+          </section>
+
+          <section aria-label="Disks" style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--qs-rounding-normal); background: var(--qs-colLayer1);">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="ms" aria-hidden="true" style="font-size: 17px; color: var(--qs-colPrimary);">hard_drive</span>
+              <span style="font-size: var(--qs-text-smallest); color: var(--qs-colSubtext); letter-spacing: 0.08em;">DISKS</span>
+              <div style="flex: 1;"></div>
+              <span class="mono" style="font-size: var(--qs-text-smaller); color: var(--qs-colSubtext);">R {{ diskRead }} · W {{ diskWrite }}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <div style="display: flex; align-items: center; justify-content: space-between;">
+                <span class="mono" style="font-size: var(--qs-text-smaller); color: var(--qs-colOnLayer1);">/</span>
+                <span class="mono" style="font-size: var(--qs-text-smaller); color: var(--qs-colSubtext);">71.4 / 128 GiB</span>
+              </div>
+              <div style="height: 6px; border-radius: var(--qs-rounding-full); background: var(--qs-colSurfaceContainerHighest); overflow: hidden;">
+                <div style="width: 56%; height: 6px; background: var(--qs-colPrimary);"></div>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <div style="display: flex; align-items: center; justify-content: space-between;">
+                <span class="mono" style="font-size: var(--qs-text-smaller); color: var(--qs-colOnLayer1);">/home</span>
+                <span class="mono" style="font-size: var(--qs-text-smaller); color: var(--qs-colSubtext);">684 / 812 GiB</span>
+              </div>
+              <div style="height: 6px; border-radius: var(--qs-rounding-full); background: var(--qs-colSurfaceContainerHighest); overflow: hidden;">
+                <div style="width: 84%; height: 6px; background: var(--qs-colError);"></div>
+              </div>
+            </div>
+          </section>
+
+          <section aria-label="Network" style="flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--qs-rounding-normal); background: var(--qs-colLayer1);">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="ms" aria-hidden="true" style="font-size: 17px; color: var(--qs-colPrimary);">lan</span>
+              <span style="font-size: var(--qs-text-smallest); color: var(--qs-colSubtext); letter-spacing: 0.08em;">NETWORK</span>
+              <div style="flex: 1;"></div>
+              <span class="mono" style="font-size: var(--qs-text-smaller); color: var(--qs-colSubtext);">wlan0 · 192.168.1.42</span>
+            </div>
+            <div style="height: 64px; border-radius: var(--qs-rounding-small); background: var(--qs-colLayer1); overflow: hidden;">
+              <svg viewBox="0 0 600 100" preserveAspectRatio="none" width="100%" height="100%" role="img" aria-label="Download and upload over the last 60 samples" style="display: block;">
+                <path d="{{ netDownArea }}" fill="var(--qs-colPrimary)" fill-opacity="0.18"></path>
+                <path d="{{ netDownLine }}" fill="none" stroke="var(--qs-colPrimary)" stroke-width="1.5" vector-effect="non-scaling-stroke"></path>
+                <path d="{{ netUpLine }}" fill="none" stroke="var(--qs-colSuccess, #b5ccba)" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"></path>
+              </svg>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <div style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--qs-rounding-small); background: var(--qs-colLayer2);">
+                <span class="ms" aria-hidden="true" style="font-size: 16px; color: var(--qs-colPrimary);">south</span>
+                <div style="display: flex; flex-direction: column; gap: 1px;">
+                  <span class="mono" style="font-size: var(--qs-text-smallie); color: var(--qs-colOnSurface);">{{ netDown }}</span>
+                  <span style="font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);">Down · 18.2 GiB total</span>
+                </div>
+              </div>
+              <div style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--qs-rounding-small); background: var(--qs-colLayer2);">
+                <span class="ms" aria-hidden="true" style="font-size: 16px; color: #b5ccba;">north</span>
+                <div style="display: flex; flex-direction: column; gap: 1px;">
+                  <span class="mono" style="font-size: var(--qs-text-smallie); color: var(--qs-colOnSurface);">{{ netUp }}</span>
+                  <span style="font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);">Up · 2.4 GiB total</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Processes -->
+        <section aria-label="Processes" style="flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: var(--qs-rounding-normal); background: var(--qs-colLayer1); overflow: hidden;">
+          <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px;">
+            <div style="position: relative; flex: 1; max-width: 300px;">
+              <span class="ms" aria-hidden="true" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 17px; color: var(--qs-colSubtext);">search</span>
+              <label for="pe-filter" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Filter processes</label>
+              <input id="pe-filter" class="pe-input" value="{{ query }}" onChange="{{ onQuery }}" placeholder="Filter by name, command or PID   /" style="width: 100%; box-sizing: border-box; font-family: inherit; font-size: var(--qs-text-smaller); background: var(--qs-colSurfaceContainerHigh); color: var(--qs-colOnSurface); padding: 9px 30px 9px 34px; border: 1px solid var(--qs-colOutlineVariant); border-radius: var(--qs-rounding-full); outline: none;"/>
+              <sc-if value="{{ hasQuery }}" hint-placeholder-val="{{ false }}">
+                <button type="button" class="pe-btn" onClick="{{ clearQuery }}" aria-label="Clear filter" style="position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: var(--qs-rounding-full); background: transparent; color: var(--qs-colSubtext);" style-hover="background: var(--qs-colLayer3Hover);">
+                  <span class="ms" aria-hidden="true" style="font-size: 15px;">close</span>
+                </button>
+              </sc-if>
+            </div>
+            <div role="group" aria-label="Show processes" style="display: flex; gap: 3px; background: var(--qs-colLayer1); padding: 3px; border-radius: var(--qs-rounding-full);">
+              <sc-for list="{{ scopes }}" as="s" hint-placeholder-count="3">
+                <button type="button" class="pe-btn" onClick="{{ s.onClick }}" aria-pressed="{{ s.pressed }}" style="height: 28px; padding: 0 12px; border-radius: var(--qs-rounding-full); font-size: var(--qs-text-smaller); background: {{ s.bg }}; color: {{ s.fg }};">{{ s.label }}</button>
+              </sc-for>
+            </div>
+            <div style="flex: 1;"></div>
+            <button type="button" class="pe-btn" onClick="{{ toggleTree }}" aria-pressed="{{ tree }}" title="Tree view (T)" style="gap: 6px; height: 32px; padding: 0 12px 0 10px; border-radius: var(--qs-rounding-full); background: {{ treeBg }}; color: {{ treeFg }};">
+              <span class="ms" aria-hidden="true" style="font-size: 16px;">account_tree</span>
+              <span style="font-size: var(--qs-text-smaller);">Tree</span>
+            </button>
+          </div>
+
+          <!-- Column headers -->
+          <div class="mono" style="display: grid; grid-template-columns: 64px minmax(0, 1fr) 72px 44px 52px 132px 104px; align-items: center; column-gap: 10px; padding: 0 18px 0 16px; height: 30px; border-top: 1px solid var(--qs-colOutlineVariant); border-bottom: 1px solid var(--qs-colOutlineVariant); font-size: var(--qs-text-smallest); letter-spacing: 0.06em;">
+            <button type="button" class="pe-btn" onClick="{{ sortPid }}" style="justify-content: flex-start; gap: 2px; background: transparent; padding: 0; color: {{ colPid }}; font-size: inherit; letter-spacing: inherit;">PID<span class="ms" aria-hidden="true" style="font-size: 13px;">{{ arrowPid }}</span></button>
+            <button type="button" class="pe-btn" onClick="{{ sortName }}" style="justify-content: flex-start; gap: 2px; background: transparent; padding: 0; color: {{ colName }}; font-size: inherit; letter-spacing: inherit;">NAME<span class="ms" aria-hidden="true" style="font-size: 13px;">{{ arrowName }}</span></button>
+            <button type="button" class="pe-btn" onClick="{{ sortUser }}" style="justify-content: flex-start; gap: 2px; background: transparent; padding: 0; color: {{ colUser }}; font-size: inherit; letter-spacing: inherit;">USER<span class="ms" aria-hidden="true" style="font-size: 13px;">{{ arrowUser }}</span></button>
+            <span style="color: var(--qs-colSubtext);">S</span>
+            <button type="button" class="pe-btn" onClick="{{ sortThr }}" style="justify-content: flex-end; gap: 2px; background: transparent; padding: 0; color: {{ colThr }}; font-size: inherit; letter-spacing: inherit;"><span class="ms" aria-hidden="true" style="font-size: 13px;">{{ arrowThr }}</span>THR</button>
+            <button type="button" class="pe-btn" onClick="{{ sortCpu }}" style="justify-content: flex-end; gap: 2px; background: transparent; padding: 0; color: {{ colCpu }}; font-size: inherit; letter-spacing: inherit;"><span class="ms" aria-hidden="true" style="font-size: 13px;">{{ arrowCpu }}</span>CPU%</button>
+            <button type="button" class="pe-btn" onClick="{{ sortMem }}" style="justify-content: flex-end; gap: 2px; background: transparent; padding: 0; color: {{ colMem }}; font-size: inherit; letter-spacing: inherit;"><span class="ms" aria-hidden="true" style="font-size: 13px;">{{ arrowMem }}</span>MEM</button>
+          </div>
+
+          <!-- Rows -->
+          <div class="pe-scroll" role="listbox" aria-label="Processes" style="height: {{ listHeight }}px; overflow-y: auto; padding: 4px 6px;">
+            <sc-for list="{{ rows }}" as="p" hint-placeholder-count="14">
+              <button type="button" class="pe-btn mono" onClick="{{ p.onClick }}" aria-selected="{{ p.selected }}" style="width: 100%; display: grid; grid-template-columns: 64px minmax(0, 1fr) 72px 44px 52px 132px 104px; align-items: center; column-gap: 10px; padding: 0 12px 0 10px; height: {{ rowH }}px; border-radius: var(--qs-rounding-verysmall); text-align: left; font-size: var(--qs-text-smaller); background: {{ p.bg }}; color: {{ p.fg }};" style-hover="{{ p.hover }}">
+                <span style="color: {{ p.dim }};">{{ p.pid }}</span>
+                <span style="display: flex; align-items: center; min-width: 0; padding-left: {{ p.indent }}px; gap: 4px;">
+                  <span aria-hidden="true" style="color: var(--qs-colOutline);">{{ p.branch }}</span>
+                  <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'Google Sans Flex', 'Space Grotesk', system-ui, sans-serif; font-size: var(--qs-text-smallie);">{{ p.name }}</span>
+                </span>
+                <span style="color: {{ p.dim }}; overflow: hidden; text-overflow: ellipsis;">{{ p.user }}</span>
+                <span style="color: {{ p.stateColor }};">{{ p.state }}</span>
+                <span style="text-align: right; color: {{ p.dim }};">{{ p.thr }}</span>
+                <span style="display: flex; align-items: center; gap: 8px; justify-content: flex-end;">
+                  <span style="width: 64px; height: 4px; border-radius: var(--qs-rounding-full); background: var(--qs-colSurfaceContainerHighest); overflow: hidden;">
+                    <span class="pe-bar" style="display: block; height: 4px; width: {{ p.cpuW }}%; background: {{ p.cpuColor }};"></span>
+                  </span>
+                  <span style="width: 40px; text-align: right;">{{ p.cpu }}</span>
+                </span>
+                <span style="text-align: right;">{{ p.mem }}</span>
+              </button>
+            </sc-for>
+            <sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 60px 20px; text-align: center;">
+                <span class="ms" aria-hidden="true" style="font-size: 30px; color: var(--qs-colSubtext);">search_off</span>
+                <span style="font-size: var(--qs-text-smallie); color: var(--qs-colOnLayer1);">No processes match “{{ query }}”</span>
+              </div>
+            </sc-if>
+          </div>
+
+          <!-- Selected process -->
+          <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; gap: 16px; padding: 12px 16px 14px; border-top: 1px solid var(--qs-colOutlineVariant); background: var(--qs-colLayer2);">
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span style="font-size: var(--qs-text-small); color: var(--qs-colOnSurface);">{{ selName }}</span>
+                  <span class="mono" style="font-size: var(--qs-text-smaller); color: var(--qs-colSubtext);">PID {{ selPid }} · parent {{ selPpid }}</span>
+                  <span style="font-size: var(--qs-text-smallest); padding: 2px 8px; border-radius: var(--qs-rounding-full); background: {{ selStateBg }}; color: {{ selStateFg }};">{{ selStateLabel }}</span>
+                </div>
+                <div class="mono" style="font-size: var(--qs-text-smallest); color: var(--qs-colOnLayer1); background: var(--qs-colLayer1); border-radius: var(--qs-rounding-verysmall); padding: 7px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ selCmd }}</div>
+                <div class="mono" style="display: flex; gap: 18px; font-size: var(--qs-text-smaller); color: var(--qs-colSubtext);">
+                  <span>user <span style="color: var(--qs-colOnLayer1);">{{ selUser }}</span></span>
+                  <span>started <span style="color: var(--qs-colOnLayer1);">{{ selStart }}</span></span>
+                  <span>threads <span style="color: var(--qs-colOnLayer1);">{{ selThr }}</span></span>
+                  <span>mem <span style="color: var(--qs-colOnLayer1);">{{ selMem }}</span></span>
+                </div>
+              </div>
+              <div style="width: 170px; flex: none; display: flex; flex-direction: column; gap: 4px;">
+                <div style="display: flex; justify-content: space-between;">
+                  <span style="font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);">CPU</span>
+                  <span class="mono" style="font-size: var(--qs-text-smaller); color: var(--qs-colPrimary);">{{ selCpu }}%</span>
+                </div>
+                <div style="height: 56px; border-radius: var(--qs-rounding-verysmall); background: var(--qs-colLayer1); overflow: hidden;">
+                  <svg viewBox="0 0 600 100" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true" style="display: block;">
+                    <path d="{{ selArea }}" fill="var(--qs-colPrimary)" fill-opacity="0.2"></path>
+                    <path d="{{ selLine }}" fill="none" stroke="var(--qs-colPrimary)" stroke-width="1.5" vector-effect="non-scaling-stroke"></path>
+                  </svg>
+                </div>
+              </div>
+              <div style="flex: none; display: flex; flex-direction: column; gap: 6px; justify-content: center;">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-size: var(--qs-text-smaller); color: var(--qs-colSubtext); width: 34px;">Nice</span>
+                  <button type="button" class="pe-btn" onClick="{{ niceDown }}" aria-label="Raise priority" style="width: 28px; height: 28px; border-radius: var(--qs-rounding-full); background: var(--qs-colSurfaceContainerHigh); color: var(--qs-colOnLayer2);" style-hover="background: var(--qs-colSurfaceContainerHighestHover);"><span class="ms" aria-hidden="true" style="font-size: 16px;">remove</span></button>
+                  <span class="mono" style="width: 26px; text-align: center; font-size: var(--qs-text-smallie); color: var(--qs-colOnSurface);">{{ selNice }}</span>
+                  <button type="button" class="pe-btn" onClick="{{ niceUp }}" aria-label="Lower priority" style="width: 28px; height: 28px; border-radius: var(--qs-rounding-full); background: var(--qs-colSurfaceContainerHigh); color: var(--qs-colOnLayer2);" style-hover="background: var(--qs-colSurfaceContainerHighestHover);"><span class="ms" aria-hidden="true" style="font-size: 16px;">add</span></button>
+                </div>
+                <div style="display: flex; gap: 6px;">
+                  <sc-if value="{{ selStopped }}" hint-placeholder-val="{{ false }}">
+                    <button type="button" class="pe-btn" onClick="{{ resumeSel }}" style="gap: 6px; height: 32px; padding: 0 12px 0 10px; border-radius: var(--qs-rounding-full); background: var(--qs-colSurfaceContainerHigh); color: var(--qs-colOnLayer2);" style-hover="background: var(--qs-colSurfaceContainerHighestHover);">
+                      <span class="ms" aria-hidden="true" style="font-size: 16px;">play_arrow</span>
+                      <span style="font-size: var(--qs-text-smaller);">Resume</span>
+                    </button>
+                  </sc-if>
+                  <button type="button" class="pe-btn" onClick="{{ openSignal }}" title="Send signal (K)" style="gap: 6px; height: 32px; padding: 0 14px 0 10px; border-radius: var(--qs-rounding-full); background: var(--qs-colErrorContainer); color: var(--qs-colOnErrorContainer);" style-hover="background: var(--qs-colErrorContainerHover);">
+                    <span class="ms" aria-hidden="true" style="font-size: 16px;">cancel</span>
+                    <span style="font-size: var(--qs-text-smaller);">End process…</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- Key hints -->
+          <div style="display: flex; align-items: center; gap: 14px; padding: 8px 16px; border-top: 1px solid var(--qs-colOutlineVariant);">
+            <span style="display: flex; align-items: center; gap: 5px; font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);"><kbd class="mono" style="padding: 1px 6px; border-radius: var(--qs-rounding-unsharpenmore); background: var(--qs-colSurfaceContainerHighest); color: var(--qs-colOnLayer2); border-bottom: 2px solid var(--qs-colOutlineVariant);">↑↓</kbd>select</span>
+            <span style="display: flex; align-items: center; gap: 5px; font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);"><kbd class="mono" style="padding: 1px 6px; border-radius: var(--qs-rounding-unsharpenmore); background: var(--qs-colSurfaceContainerHighest); color: var(--qs-colOnLayer2); border-bottom: 2px solid var(--qs-colOutlineVariant);">/</kbd>filter</span>
+            <span style="display: flex; align-items: center; gap: 5px; font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);"><kbd class="mono" style="padding: 1px 6px; border-radius: var(--qs-rounding-unsharpenmore); background: var(--qs-colSurfaceContainerHighest); color: var(--qs-colOnLayer2); border-bottom: 2px solid var(--qs-colOutlineVariant);">T</kbd>tree</span>
+            <span style="display: flex; align-items: center; gap: 5px; font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);"><kbd class="mono" style="padding: 1px 6px; border-radius: var(--qs-rounding-unsharpenmore); background: var(--qs-colSurfaceContainerHighest); color: var(--qs-colOnLayer2); border-bottom: 2px solid var(--qs-colOutlineVariant);">K</kbd>end</span>
+            <span style="display: flex; align-items: center; gap: 5px; font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);"><kbd class="mono" style="padding: 1px 6px; border-radius: var(--qs-rounding-unsharpenmore); background: var(--qs-colSurfaceContainerHighest); color: var(--qs-colOnLayer2); border-bottom: 2px solid var(--qs-colOutlineVariant);">P</kbd>pause</span>
+            <div style="flex: 1;"></div>
+            <span class="mono" style="font-size: var(--qs-text-smallest); color: var(--qs-colSubtext);">{{ showingLabel }}</span>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Signal dialog -->
+    <sc-if value="{{ dialogOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="position: absolute; inset: 0; background: var(--qs-colScrim); display: flex; align-items: center; justify-content: center;">
+        <div class="pe-pop" role="dialog" aria-modal="true" aria-labelledby="pe-dlg-title" style="width: 380px; display: flex; flex-direction: column; gap: 16px; padding: 22px 22px 18px; border-radius: var(--qs-rounding-large); background: var(--qs-m3surfaceContainerHigh); box-shadow: 0 18px 40px var(--qs-colShadow);">
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <span id="pe-dlg-title" style="font-size: var(--qs-text-larger); color: var(--qs-colOnSurface);">End {{ selName }}?</span>
+            <span class="mono" style="font-size: var(--qs-text-smaller); color: var(--qs-colSubtext);">PID {{ selPid }} · {{ selUser }}</span>
+          </div>
+          <div role="radiogroup" aria-label="Signal" style="display: flex; flex-direction: column; gap: 4px;">
+            <sc-for list="{{ signals }}" as="g" hint-placeholder-count="4">
+              <button type="button" class="pe-btn" role="radio" aria-checked="{{ g.checked }}" onClick="{{ g.onClick }}" style="justify-content: flex-start; gap: 12px; padding: 9px 12px; border-radius: var(--qs-rounding-small); text-align: left; background: {{ g.bg }}; color: var(--qs-colOnSurface);" style-hover="background: var(--qs-colLayer3Hover);">
+                <span class="ms" aria-hidden="true" style="font-size: 20px; color: {{ g.dot }};">{{ g.icon }}</span>
+                <span style="display: flex; flex-direction: column; gap: 1px;">
+                  <span class="mono" style="font-size: var(--qs-text-smallie);">{{ g.label }}</span>
+                  <span style="font-size: var(--qs-text-smaller); color: var(--qs-colSubtext);">{{ g.desc }}</span>
+                </span>
+              </button>
+            </sc-for>
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 8px;">
+            <button type="button" class="pe-btn" onClick="{{ closeDialog }}" style="height: 36px; padding: 0 16px; border-radius: var(--qs-rounding-full); background: transparent; color: var(--qs-colPrimary); font-size: var(--qs-text-smallie);" style-hover="background: var(--qs-colLayer3Hover);">Cancel</button>
+            <button type="button" class="pe-btn" onClick="{{ sendSignal }}" style="gap: 6px; height: 36px; padding: 0 16px 0 12px; border-radius: var(--qs-rounding-full); background: {{ sendBg }}; color: {{ sendFg }}; font-size: var(--qs-text-smallie);">
+              <span class="ms" aria-hidden="true" style="font-size: 17px;">send</span>Send {{ sigName }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- Toast -->
+    <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+      <div class="pe-toast" role="status" style="position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 10px 16px 10px 12px; border-radius: var(--qs-rounding-full); background: var(--qs-colTooltip); color: var(--qs-colOnTooltip); box-shadow: 0 10px 30px var(--qs-colShadow);">
+        <span class="ms" aria-hidden="true" style="font-size: 18px;">check_circle</span>
+        <span style="font-size: var(--qs-text-smallie);">{{ toast }}</span>
+      </div>
+    </sc-if>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"density":{"editor":"enum","options":["comfortable","compact"],"default":"comfortable","tsType":"string","section":"Layout"},"startTree":{"editor":"boolean","default":false,"tsType":"boolean","section":"Layout"}}'>
+const PE_TOTAL_MB = 32768;
+const PE_PROCS = [
+  { pid: 1, ppid: 0, name: "systemd", user: "root", cpu: 0.1, mem: 14, thr: 1, state: "S", nice: 0, start: "Nov 26", cmd: "/usr/lib/systemd/systemd --switched-root --system --deserialize=43" },
+  { pid: 412, ppid: 1, name: "systemd-journald", user: "root", cpu: 0.2, mem: 38, thr: 1, state: "S", nice: 0, start: "Nov 26", cmd: "/usr/lib/systemd/systemd-journald" },
+  { pid: 701, ppid: 1, name: "dockerd", user: "root", cpu: 0.6, mem: 96, thr: 22, state: "S", nice: 0, start: "Nov 26", cmd: "/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock" },
+  { pid: 2801, ppid: 701, name: "postgres", user: "postgres", cpu: 1.4, mem: 264, thr: 9, state: "S", nice: 0, start: "09:12", cmd: "postgres -c shared_buffers=256MB" },
+  { pid: 845, ppid: 1, name: "NetworkManager", user: "root", cpu: 0.3, mem: 22, thr: 4, state: "S", nice: 0, start: "Nov 26", cmd: "/usr/bin/NetworkManager --no-daemon" },
+  { pid: 977, ppid: 1, name: "bluetoothd", user: "root", cpu: 0.0, mem: 8, thr: 1, state: "S", nice: 0, start: "Nov 26", cmd: "/usr/lib/bluetooth/bluetoothd" },
+  { pid: 902, ppid: 1, name: "pipewire", user: "skill", cpu: 1.1, mem: 31, thr: 3, state: "S", nice: -11, start: "Nov 26", cmd: "/usr/bin/pipewire" },
+  { pid: 903, ppid: 1, name: "wireplumber", user: "skill", cpu: 0.4, mem: 44, thr: 5, state: "S", nice: -11, start: "Nov 26", cmd: "/usr/bin/wireplumber" },
+  { pid: 1104, ppid: 1, name: "Hyprland", user: "skill", cpu: 4.2, mem: 412, thr: 14, state: "S", nice: 0, start: "Nov 26", cmd: "/usr/bin/Hyprland" },
+  { pid: 1188, ppid: 1104, name: "quickshell", user: "skill", cpu: 2.8, mem: 388, thr: 19, state: "S", nice: 0, start: "Nov 26", cmd: "qs -c skill" },
+  { pid: 1240, ppid: 1104, name: "kitty", user: "skill", cpu: 0.9, mem: 142, thr: 8, state: "S", nice: 0, start: "08:41", cmd: "kitty --single-instance" },
+  { pid: 1251, ppid: 1240, name: "zsh", user: "skill", cpu: 0.0, mem: 12, thr: 1, state: "S", nice: 0, start: "08:41", cmd: "-zsh" },
+  { pid: 3120, ppid: 1251, name: "cargo", user: "skill", cpu: 38.0, mem: 610, thr: 16, state: "R", nice: 0, start: "22:19", cmd: "cargo build --release -p skill-daemon" },
+  { pid: 3125, ppid: 3120, name: "rustc", user: "skill", cpu: 91.0, mem: 1720, thr: 16, state: "R", nice: 0, start: "22:24", cmd: "rustc --crate-name skill_daemon --edition=2021 src/main.rs --crate-type bin -C opt-level=3" },
+  { pid: 4410, ppid: 1251, name: "nvim", user: "skill", cpu: 0.7, mem: 96, thr: 4, state: "S", nice: 0, start: "09:03", cmd: "nvim src/daemon/scheduler.rs" },
+  { pid: 4471, ppid: 4410, name: "rust-analyzer", user: "skill", cpu: 17.5, mem: 1840, thr: 21, state: "R", nice: 0, start: "09:03", cmd: "/usr/bin/rust-analyzer" },
+  { pid: 1302, ppid: 1104, name: "firefox", user: "skill", cpu: 9.6, mem: 1210, thr: 98, state: "S", nice: 0, start: "08:44", cmd: "/usr/lib/firefox/firefox" },
+  { pid: 1340, ppid: 1302, name: "Web Content", user: "skill", cpu: 6.2, mem: 640, thr: 31, state: "S", nice: 0, start: "08:44", cmd: "/usr/lib/firefox/firefox -contentproc -isForBrowser -prefsLen 31211 tab" },
+  { pid: 1351, ppid: 1302, name: "Web Content", user: "skill", cpu: 2.1, mem: 380, thr: 27, state: "S", nice: 0, start: "08:44", cmd: "/usr/lib/firefox/firefox -contentproc -isForBrowser -prefsLen 31211 tab" },
+  { pid: 1366, ppid: 1302, name: "RDD Process", user: "skill", cpu: 1.3, mem: 88, thr: 9, state: "S", nice: 0, start: "08:45", cmd: "/usr/lib/firefox/firefox -contentproc -parentBuildID 20261118 rdd" },
+  { pid: 1311, ppid: 1104, name: "spotify", user: "skill", cpu: 3.1, mem: 520, thr: 42, state: "S", nice: 0, start: "08:50", cmd: "/opt/spotify/spotify --enable-features=UseOzonePlatform" },
+  { pid: 2290, ppid: 1104, name: "vesktop", user: "skill", cpu: 1.8, mem: 470, thr: 36, state: "S", nice: 0, start: "08:52", cmd: "/usr/lib/vesktop/vesktop --ozone-platform=wayland" },
+  { pid: 5032, ppid: 1104, name: "steam", user: "skill", cpu: 0.0, mem: 310, thr: 64, state: "T", nice: 0, start: "21:58", cmd: "/usr/lib/steam/steam -silent" }
+];
+const PE_SIGNALS = [
+  { key: "TERM", label: "SIGTERM", desc: "Ask it to quit cleanly", icon: "logout" },
+  { key: "KILL", label: "SIGKILL", desc: "Force stop now — unsaved work is lost", icon: "dangerous" },
+  { key: "STOP", label: "SIGSTOP", desc: "Pause it until resumed", icon: "pause_circle" },
+  { key: "HUP", label: "SIGHUP", desc: "Hang up — many daemons reload config", icon: "restart_alt" }
+];
+const PE_LEN = 60;
+
+class Component extends DCLogic {
+  state = this.initialState();
+
+  initialState() {
+    const wave = (base, amp, n) => Array.from({ length: n }, (_, i) => Math.max(1, Math.min(99, base + Math.sin(i / 5) * amp + (Math.random() - 0.5) * amp)));
+    return {
+      procs: PE_PROCS.map((p) => ({ ...p })),
+      cpuHist: wave(46, 14, PE_LEN),
+      downHist: wave(30, 20, PE_LEN),
+      upHist: wave(10, 6, PE_LEN),
+      selHist: wave(80, 10, PE_LEN),
+      cores: [72, 41, 88, 35, 64, 22, 57, 49],
+      memUsedMb: 14520,
+      temp: 71,
+      freq: 3.84,
+      sel: 3125,
+      sortKey: "cpu",
+      sortDir: -1,
+      query: "",
+      scope: "all",
+      tree: null,
+      paused: false,
+      rate: 1000,
+      dialog: false,
+      signal: "TERM",
+      toast: ""
+    };
+  }
+
+  componentDidMount() {
+    this.startTimer();
+    this._onKey = (e) => this.onKey(e);
+    window.addEventListener("keydown", this._onKey);
+  }
+  componentWillUnmount() {
+    clearInterval(this._timer);
+    clearTimeout(this._toastT);
+    window.removeEventListener("keydown", this._onKey);
+  }
+  componentDidUpdate(prevProps, prevState) {
+    if (prevState.rate !== this.state.rate || prevState.paused !== this.state.paused) this.startTimer();
+  }
+  startTimer() {
+    clearInterval(this._timer);
+    if (!this.state.paused) this._timer = setInterval(() => this.tick(), this.state.rate);
+  }
+
+  tick() {
+    this.setState((s) => {
+      const walk = (v, step, lo, hi) => Math.max(lo, Math.min(hi, v + (Math.random() - 0.5) * step));
+      const cores = s.cores.map((c) => walk(c, 26, 3, 99));
+      const total = cores.reduce((a, b) => a + b, 0) / cores.length;
+      const procs = s.procs.map((p) => {
+        if (p.state === "T") return p;
+        const base = PE_PROCS.find((q) => q.pid === p.pid);
+        const target = base ? base.cpu : p.cpu;
+        const cpu = Math.max(0, Math.min(100, p.cpu + (target - p.cpu) * 0.3 + (Math.random() - 0.5) * Math.max(0.4, target * 0.35)));
+        return { ...p, cpu, mem: Math.max(4, p.mem + (Math.random() - 0.5) * p.mem * 0.01) };
+      });
+      const selP = procs.find((p) => p.pid === s.sel);
+      const push = (arr, v) => arr.slice(1).concat([v]);
+      return {
+        cores,
+        procs,
+        cpuHist: push(s.cpuHist, total),
+        downHist: push(s.downHist, walk(s.downHist[PE_LEN - 1], 30, 2, 98)),
+        upHist: push(s.upHist, walk(s.upHist[PE_LEN - 1], 10, 1, 40)),
+        selHist: push(s.selHist, selP ? Math.min(100, selP.cpu) : 0),
+        memUsedMb: walk(s.memUsedMb, 160, 13800, 15400),
+        temp: Math.round(walk(s.temp, 3, 58, 88)),
+        freq: walk(s.freq, 0.3, 2.4, 5.1)
+      };
+    });
+  }
+
+  onKey(e) {
+    const inInput = e.target && e.target.tagName === "INPUT";
+    if (e.key === "Escape") {
+      if (this.state.dialog) this.setState({ dialog: false });
+      else if (inInput) { e.target.blur(); }
+      return;
+    }
+    if (inInput || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (this.state.dialog) {
+      if (e.key === "Enter") { e.preventDefault(); this.sendSignal(); }
+      return;
+    }
+    const k = e.key.toLowerCase();
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const ids = this._visible || [];
+      if (!ids.length) return;
+      const i = ids.indexOf(this.state.sel);
+      const d = e.key === "ArrowUp" ? -1 : 1;
+      const next = ids[Math.max(0, Math.min(ids.length - 1, (i < 0 ? 0 : i + d)))];
+      this.select(next);
+    } else if (e.key === "/") {
+      e.preventDefault();
+      const el = document.getElementById("pe-filter");
+      if (el) el.focus();
+    } else if (k === "t") this.toggleTree();
+    else if (k === "p") this.togglePause();
+    else if (k === "k" && this.state.sel != null) this.openSignal();
+  }
+
+  select(pid) { this.setState({ sel: pid, selHist: Array.from({ length: PE_LEN }, () => 0) }); }
+  setSort(key) { return () => this.setState((s) => (s.sortKey === key ? { sortDir: -s.sortDir } : { sortKey: key, sortDir: key === "name" || key === "user" || key === "pid" ? 1 : -1 })); }
+  toggleTree = () => this.setState((s) => ({ tree: !this.isTree(s) }));
+  togglePause = () => this.setState((s) => ({ paused: !s.paused }));
+  onQuery = (e) => this.setState({ query: e.target.value });
+  clearQuery = () => this.setState({ query: "" });
+  openSignal = () => this.setState({ dialog: true, signal: "TERM" });
+  closeDialog = () => this.setState({ dialog: false });
+  isTree(s) { return s.tree ?? this.props.startTree ?? false; }
+
+  showToast(msg) {
+    clearTimeout(this._toastT);
+    this.setState({ toast: msg });
+    this._toastT = setTimeout(() => this.setState({ toast: "" }), 2600);
+  }
+
+  sendSignal = () => {
+    const s = this.state;
+    const p = s.procs.find((q) => q.pid === s.sel);
+    if (!p) return this.setState({ dialog: false });
+    const sig = "SIG" + s.signal;
+    let procs = s.procs;
+    let sel = s.sel;
+    if (s.signal === "TERM" || s.signal === "KILL") {
+      procs = s.procs.filter((q) => q.pid !== p.pid).map((q) => (q.ppid === p.pid ? { ...q, ppid: 1 } : q));
+      const ids = this._visible || [];
+      const i = ids.indexOf(p.pid);
+      sel = ids[i + 1] ?? ids[i - 1] ?? null;
+    } else if (s.signal === "STOP") {
+      procs = s.procs.map((q) => (q.pid === p.pid ? { ...q, state: "T", cpu: 0 } : q));
+    }
+    this.setState({ procs, sel, dialog: false });
+    this.showToast(`Sent ${sig} to ${p.name} (${p.pid})`);
+  };
+
+  resumeSel = () => {
+    const p = this.state.procs.find((q) => q.pid === this.state.sel);
+    if (!p) return;
+    this.setState((s) => ({ procs: s.procs.map((q) => (q.pid === p.pid ? { ...q, state: "S" } : q)) }));
+    this.showToast(`Sent SIGCONT to ${p.name} (${p.pid})`);
+  };
+
+  nice(d) {
+    return () => this.setState((s) => ({ procs: s.procs.map((q) => (q.pid === s.sel ? { ...q, nice: Math.max(-20, Math.min(19, q.nice + d)) } : q)) }));
+  }
+
+  renderVals() {
+    const s = this.state;
+    const tree = this.isTree(s);
+    const compact = (this.props.density ?? "comfortable") === "compact";
+    const fmt1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
+    const fmtMem = (mb) => (mb >= 1024 ? `${fmt1(mb / 1024)}G` : `${Math.round(mb)}M`);
+    const lvl = (p) => (p >= 80 ? "var(--qs-colError)" : p >= 50 ? "var(--qs-colPrimary)" : "#b5ccba");
+    const paths = (arr, max) => {
+      const step = 600 / (arr.length - 1);
+      const pts = arr.map((v, i) => `${(i * step).toFixed(1)},${(100 - Math.min(100, (v / max) * 100) * 0.96).toFixed(1)}`);
+      const line = "M" + pts.join(" L");
+      return { line, area: `${line} L600,100 L0,100 Z` };
+    };
+
+    // processes
+    const q = s.query.trim().toLowerCase();
+    let list = s.procs.filter((p) => (s.scope === "user" ? p.user === "skill" : s.scope === "system" ? p.user !== "skill" : true));
+    if (q) list = list.filter((p) => p.name.toLowerCase().includes(q) || p.cmd.toLowerCase().includes(q) || String(p.pid).includes(q));
+    const cmp = (a, b) => {
+      const k = s.sortKey;
+      const va = a[k], vb = b[k];
+      if (typeof va === "string") return va.localeCompare(vb) * s.sortDir;
+      return (va - vb) * s.sortDir;
+    };
+    let ordered = [];
+    if (tree && !q) {
+      const ids = new Set(list.map((p) => p.pid));
+      const kids = {};
+      list.forEach((p) => { const par = ids.has(p.ppid) ? p.ppid : 0; (kids[par] = kids[par] || []).push(p); });
+      const walk = (par, depth) => (kids[par] || []).slice().sort(cmp).forEach((p, i, arr) => {
+        ordered.push({ p, depth, last: i === arr.length - 1 });
+        walk(p.pid, depth + 1);
+      });
+      walk(0, 0);
+    } else {
+      ordered = list.slice().sort(cmp).map((p) => ({ p, depth: 0 }));
+    }
+    this._visible = ordered.map((o) => o.p.pid);
+
+    const rows = ordered.map(({ p, depth, last }) => {
+      const selected = p.pid === s.sel;
+      const stopped = p.state === "T";
+      return {
+        pid: p.pid,
+        name: p.name,
+        user: p.user,
+        state: p.state,
+        stateColor: p.state === "R" ? "#b5ccba" : stopped ? "var(--qs-colTertiary)" : "var(--qs-colSubtext)",
+        thr: p.thr,
+        cpu: fmt1(p.cpu),
+        cpuW: Math.min(100, p.cpu),
+        cpuColor: lvl(p.cpu),
+        mem: fmtMem(p.mem),
+        indent: tree && !q ? depth * 14 : 0,
+        branch: tree && !q && depth > 0 ? (last ? "└" : "├") : "",
+        selected,
+        bg: selected ? "var(--qs-colSecondaryContainer)" : "transparent",
+        fg: selected ? "var(--qs-colOnSecondaryContainer)" : stopped ? "var(--qs-colSubtext)" : "var(--qs-colOnLayer1)",
+        dim: selected ? "var(--qs-colOnSecondaryContainer)" : "var(--qs-colSubtext)",
+        hover: selected ? "background: var(--qs-colSecondaryContainerHover);" : "background: var(--qs-colLayer2Hover);",
+        onClick: () => this.select(p.pid)
+      };
+    });
+
+    const head = (key) => ({
+      color: s.sortKey === key ? "var(--qs-colPrimary)" : "var(--qs-colSubtext)",
+      arrow: s.sortKey === key ? (s.sortDir > 0 ? "arrow_upward" : "arrow_downward") : ""
+    });
+    const H = { pid: head("pid"), name: head("name"), user: head("user"), thr: head("thr"), cpu: head("cpu"), mem: head("mem") };
+
+    const selP = s.procs.find((p) => p.pid === s.sel);
+    const cpuP = paths(s.cpuHist, 100);
+    const downP = paths(s.downHist, 100);
+    const upP = paths(s.upHist, 100);
+    const selPath = paths(s.selHist, 100);
+    const total = s.cpuHist[PE_LEN - 1];
+    const memUsedPct = (s.memUsedMb / PE_TOTAL_MB) * 100;
+    const cachedMb = 9420;
+    const rowH = compact ? 26 : 32;
+
+    const stateMeta = {
+      R: { label: "Running", bg: "var(--qs-m3successContainer)", fg: "var(--qs-m3onSuccessContainer)" },
+      S: { label: "Sleeping", bg: "var(--qs-colSurfaceContainerHighest)", fg: "var(--qs-colOnLayer2)" },
+      T: { label: "Stopped", bg: "var(--qs-colTertiaryContainer)", fg: "var(--qs-colOnTertiaryContainer)" }
+    };
+    const sm = selP ? stateMeta[selP.state] || stateMeta.S : stateMeta.S;
+    const danger = s.signal === "KILL";
+
+    return {
+      loadAvg: `${fmt1(total / 12.5)} ${fmt1(total / 14)} ${fmt1(total / 16)}`,
+      rates: [500, 1000, 2000].map((r) => ({
+        label: r < 1000 ? `${r}ms` : `${r / 1000}s`,
+        pressed: s.rate === r ? "true" : "false",
+        onClick: () => this.setState({ rate: r }),
+        bg: s.rate === r ? "var(--qs-colPrimary)" : "transparent",
+        fg: s.rate === r ? "var(--qs-colOnPrimary)" : "var(--qs-colOnLayer1)"
+      })),
+      togglePause: this.togglePause,
+      pauseIcon: s.paused ? "play_arrow" : "pause",
+      pauseLabel: s.paused ? "Resume updates" : "Pause updates",
+      pauseBg: s.paused ? "var(--qs-colPrimary)" : "var(--qs-colSurfaceContainerHigh)",
+      pauseFg: s.paused ? "var(--qs-colOnPrimary)" : "var(--qs-colOnLayer2)",
+
+      cpuPct: Math.round(total),
+      cpuFreq: s.freq.toFixed(2),
+      cpuTemp: s.temp,
+      tempColor: s.temp >= 82 ? "var(--qs-colError)" : "var(--qs-colSubtext)",
+      cpuLine: cpuP.line,
+      cpuArea: cpuP.area,
+      historySpan: `${Math.round((PE_LEN * s.rate) / 1000)}s`,
+      cores: s.cores.map((c, i) => ({ label: `C${i}`, pct: Math.round(c), color: lvl(c) })),
+      procCount: s.procs.length,
+      runningCount: s.procs.filter((p) => p.state === "R").length,
+      threadCount: s.procs.reduce((a, p) => a + p.thr, 0),
+      watts: fmt1(6 + total * 0.22),
+
+      memUsed: `${fmt1(s.memUsedMb / 1024)} GiB`,
+      memUsedPct: memUsedPct.toFixed(1),
+      memCachePct: ((cachedMb / PE_TOTAL_MB) * 100).toFixed(1),
+      memRows: [
+        { label: "Used", value: `${fmt1(s.memUsedMb / 1024)} GiB`, pct: Math.round(memUsedPct), swatch: "var(--qs-colPrimary)" },
+        { label: "Cached", value: `${fmt1(cachedMb / 1024)} GiB`, pct: Math.round((cachedMb / PE_TOTAL_MB) * 100), swatch: "var(--qs-colSecondaryContainer)" },
+        { label: "Available", value: `${fmt1((PE_TOTAL_MB - s.memUsedMb) / 1024)} GiB`, pct: Math.round(100 - memUsedPct), swatch: "var(--qs-colOutline)" },
+        { label: "Free", value: `${fmt1((PE_TOTAL_MB - s.memUsedMb - cachedMb) / 1024)} GiB`, pct: Math.round(100 - memUsedPct - (cachedMb / PE_TOTAL_MB) * 100), swatch: "var(--qs-colSurfaceContainerHighest)" }
+      ],
+      diskRead: `${fmt1(s.cpuHist[PE_LEN - 2] / 9)} MB/s`,
+      diskWrite: `${fmt1(s.cpuHist[PE_LEN - 3] / 4)} MB/s`,
+
+      netDownLine: downP.line,
+      netDownArea: downP.area,
+      netUpLine: upP.line,
+      netDown: `${fmt1(s.downHist[PE_LEN - 1] * 0.42)} MB/s`,
+      netUp: `${Math.round(s.upHist[PE_LEN - 1] * 38)} KB/s`,
+
+      query: s.query,
+      hasQuery: !!s.query,
+      onQuery: this.onQuery,
+      clearQuery: this.clearQuery,
+      scopes: [["all", "All"], ["user", "Mine"], ["system", "System"]].map(([k, label]) => ({
+        label,
+        pressed: s.scope === k ? "true" : "false",
+        onClick: () => this.setState({ scope: k }),
+        bg: s.scope === k ? "var(--qs-colPrimary)" : "transparent",
+        fg: s.scope === k ? "var(--qs-colOnPrimary)" : "var(--qs-colOnLayer1)"
+      })),
+      tree: tree ? "true" : "false",
+      toggleTree: this.toggleTree,
+      treeBg: tree ? "var(--qs-colSecondaryContainer)" : "var(--qs-colSurfaceContainerHigh)",
+      treeFg: tree ? "var(--qs-colOnSecondaryContainer)" : "var(--qs-colOnLayer2)",
+
+      sortPid: this.setSort("pid"), colPid: H.pid.color, arrowPid: H.pid.arrow,
+      sortName: this.setSort("name"), colName: H.name.color, arrowName: H.name.arrow,
+      sortUser: this.setSort("user"), colUser: H.user.color, arrowUser: H.user.arrow,
+      sortThr: this.setSort("thr"), colThr: H.thr.color, arrowThr: H.thr.arrow,
+      sortCpu: this.setSort("cpu"), colCpu: H.cpu.color, arrowCpu: H.cpu.arrow,
+      sortMem: this.setSort("mem"), colMem: H.mem.color, arrowMem: H.mem.arrow,
+
+      rows,
+      rowH,
+      listHeight: selP ? 404 : 528,
+      noRows: rows.length === 0,
+      showingLabel: `${rows.length} of ${s.procs.length} processes${s.paused ? " · paused" : ""}`,
+
+      hasSel: !!selP,
+      selName: selP ? selP.name : "",
+      selPid: selP ? selP.pid : "",
+      selPpid: selP ? selP.ppid : "",
+      selUser: selP ? selP.user : "",
+      selCmd: selP ? selP.cmd : "",
+      selStart: selP ? selP.start : "",
+      selThr: selP ? selP.thr : "",
+      selMem: selP ? `${fmtMem(selP.mem)} · ${fmt1((selP.mem / PE_TOTAL_MB) * 100)}%` : "",
+      selCpu: selP ? fmt1(selP.cpu) : "0.0",
+      selNice: selP ? selP.nice : 0,
+      selStateLabel: sm.label,
+      selStateBg: sm.bg,
+      selStateFg: sm.fg,
+      selStopped: !!selP && selP.state === "T",
+      selLine: selPath.line,
+      selArea: selPath.area,
+      niceDown: this.nice(-1),
+      niceUp: this.nice(1),
+      resumeSel: this.resumeSel,
+      openSignal: this.openSignal,
+
+      dialogOpen: s.dialog && !!selP,
+      closeDialog: this.closeDialog,
+      sendSignal: this.sendSignal,
+      sigName: "SIG" + s.signal,
+      sendBg: danger ? "var(--qs-colError)" : "var(--qs-colPrimary)",
+      sendFg: danger ? "var(--qs-colOnError)" : "var(--qs-colOnPrimary)",
+      signals: PE_SIGNALS.map((g) => ({
+        ...g,
+        checked: s.signal === g.key ? "true" : "false",
+        onClick: () => this.setState({ signal: g.key }),
+        bg: s.signal === g.key ? "var(--qs-colLayer3)" : "transparent",
+        icon: s.signal === g.key ? "radio_button_checked" : "radio_button_unchecked",
+        dot: s.signal === g.key ? (g.key === "KILL" ? "var(--qs-colError)" : "var(--qs-colPrimary)") : "var(--qs-colSubtext)"
+      })),
+
+      hasToast: !!s.toast,
+      toast: s.toast
+    };
+  }
+}
+</script>
+</body>
+</html>
