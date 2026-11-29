@@ -8,7 +8,7 @@ import qs.modules.common.m3 as M3
 import qs.modules.common.widgets
 
 /**
- * The Process Explorer window: a title bar with refresh rate and pause, the CPU
+ * The Process Explorer window: a title bar with pause control, the CPU
  * card, a column of memory / disks / network cards, and the process table with
  * the selected process's detail and actions. Design: "Process Explorer" page of
  * the Skill Shell design project.
@@ -328,18 +328,6 @@ M3.DialogCard {
                 font.family: Appearance.font.family.monospace
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 color: Appearance.colors.colSubtext
-            }
-            M3.ButtonGroup {
-                Layout.fillWidth: false
-                variant: "segmented"
-                compact: true
-                options: [
-                    { displayName: "500ms", value: 500 },
-                    { displayName: "1s", value: 1000 },
-                    { displayName: "2s", value: 2000 }
-                ]
-                currentValue: SystemMonitor.interval
-                onSelected: value => SystemMonitor.interval = value
             }
             M3.IconButton {
                 size: "xsmall"
