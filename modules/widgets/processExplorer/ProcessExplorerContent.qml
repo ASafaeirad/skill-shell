@@ -13,7 +13,7 @@ import qs.modules.common.widgets
  * the selected process's detail and actions. Design: "Process Explorer" page of
  * the Skill Shell design project.
  *
- * Keys: ↑↓ select, / filter, T tree, K end process, P pause, Esc close.
+ * Keys: ↑↓ select, / filter, T tree, Delete end process, P pause, Esc close.
  */
 M3.DialogCard {
     id: root
@@ -282,7 +282,7 @@ M3.DialogCard {
             root.tree = !root.tree;
         } else if (event.key === Qt.Key_P) {
             SystemMonitor.paused = !SystemMonitor.paused;
-        } else if (event.key === Qt.Key_K) {
+        } else if (event.key === Qt.Key_Delete && !searchField.activeFocus && !event.isAutoRepeat) {
             root.openSignalDialog();
         } else {
             return;
@@ -1477,13 +1477,6 @@ M3.DialogCard {
                                             text: "Resume"
                                             onClicked: SystemMonitor.sendSignal(detail.process.pid, detail.process.name, "CONT")
                                         }
-                                        M3.Button {
-                                            variant: "tonal"
-                                            error: true
-                                            materialIcon: "cancel"
-                                            text: "End process…"
-                                            onClicked: root.openSignalDialog()
-                                        }
                                     }
                                 }
                             }
@@ -1503,7 +1496,7 @@ M3.DialogCard {
                                     { key: "↑↓", label: "select" },
                                     { key: "/", label: "filter" },
                                     { key: "T", label: "tree" },
-                                    { key: "K", label: "end" },
+                                    { key: "Delete", label: "end" },
                                     { key: "P", label: "pause" }
                                 ]
 
