@@ -56,6 +56,7 @@ When a design needs something the catalog doesn't have, add it to the catalog fi
 | `Gmail Widget.dc.html` | Gmail widget | inbox, reading, syncing, zero, offline, signin, settings |
 | `Download v2.dc.html` | Media grabber (yt-dlp) — **current** | empty, fetching, ready, downloading, done, error |
 | `Download.dc.html` | Media grabber, version one — superseded | idle, fetching, ready, downloading, done, error |
+| `Process Explorer.dc.html` | Process Explorer (`modules/widgets/processExplorer/`) | one screen; signal dialog and toast are `sc-if` blocks |
 | `Fans Panel.dc.html` | Fan settings page | one screen; props flip auto power management, differing fans and the live marker |
 
 ### Gmail widget — which state belongs to which ticket

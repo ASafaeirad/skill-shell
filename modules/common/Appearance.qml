@@ -446,6 +446,15 @@ Singleton {
         property real mediaPlayerTextAnimationDistance: 6
         property real mediaGrabberWidth: 640
         property real mediaGrabberThumbnailWidth: 220
+        property real processExplorerWidth: 1180
+        property real processExplorerSideWidth: 340 // memory, disks and network column
+        property real processExplorerCoreGridWidth: 360
+        property real processExplorerGraphHeight: 118
+        property real processExplorerNetGraphHeight: 64
+        property real processExplorerListHeight: 404
+        property real processExplorerSparklineWidth: 170
+        property real processExplorerSparklineHeight: 56
+        property real processExplorerSignalDialogWidth: 380
         property real notificationPopupWidth: 410
         property real textPopupWidth: 600
         property real textPopupMaxBodyHeight: 500

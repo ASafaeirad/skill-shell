@@ -23,6 +23,7 @@ import qs.modules.widgets.overlay
 import qs.modules.widgets.overview
 import qs.modules.widgets.pinentry
 import qs.modules.widgets.polkit
+import qs.modules.widgets.processExplorer
 import qs.modules.widgets.regionSelector
 import qs.modules.widgets.screenCorners
 import qs.modules.widgets.screenTranslator
@@ -70,6 +71,7 @@ ShellRoot {
     PanelLoader { component: Pass {} }
     PanelLoader { component: Pinentry {} }
     PanelLoader { component: Polkit {} }
+    PanelLoader { component: ProcessExplorer {} }
     PanelLoader { component: RegionSelector {} }
     PanelLoader { component: ScreenCorners {} }
     PanelLoader { component: ScreenTranslator {} }

@@ -1029,6 +1029,8 @@ modules/widgets/polkit/Polkit.qml
 modules/widgets/polkit/PolkitContent.qml
 modules/widgets/mediaGrabber/MediaGrabber.qml
 modules/widgets/mediaGrabber/MediaGrabberContent.qml
+modules/widgets/processExplorer/ProcessExplorer.qml
+modules/widgets/processExplorer/ProcessExplorerContent.qml
 modules/widgets/mediaControls/MediaControls.qml
 modules/widgets/mediaControls/PlayerControl.qml
 modules/widgets/background/Background.qml`
@@ -1205,6 +1207,10 @@ modules/widgets/background/Background.qml`
           "yt-dlp media grabber overlay with IPC toggle, open, close and grab(url) plus a global shortcut; opening the idle widget fills its link field from a clipboard HTTP(S) URL, which then fetches on its own, closing resets the form, and active downloads finish in the YtDlp service after it closes.",
         MediaGrabberContent:
           "Media grabber card with an always-present link field that auto-fetches once the link settles and only once the field holds a link, a status chip for paste, not-a-link, fetching, platform, saved and unsupported, an inline error banner, thumbnail and title summary, video or audio format toggle with the site\u2019s real qualities and size estimates, a download action with the estimated size, a thick wavy progress line on a thin track with transferred bytes, speed and cancel, a saved state with show-in-folder, copy-path and new actions, a retry action for failed downloads, and a per-view keyboard hint footer.",
+        ProcessExplorer:
+          "Process Explorer overlay with IPC toggle, open and close plus a global shortcut; live sampling through the SystemMonitor service runs only while it is open.",
+        ProcessExplorerContent:
+          "System monitor window with refresh-rate and pause controls, a CPU card with history graph, per-core bars and task, thread and power tiles, memory, disk and network cards, a sortable and filterable process table with All, Mine and System scopes and a tree view, a selected-process pane with command line, CPU sparkline, nice stepper, resume and end actions, a signal dialog, a result snackbar and keyboard hints.",
         MediaControls:
           "Media player popover with a card for each active MPRIS player.",
         PlayerControl:
@@ -1287,7 +1293,7 @@ modules/widgets/background/Background.qml`
         if (path.includes("/common/m3/")) return "Material 3";
         if (path.includes("/settings/")) return "Settings";
         if (path.includes("/widgets/background/")) return "Background";
-        if (path.includes("/widgets/pass/") || path.includes("/widgets/pinentry/") || path.includes("/widgets/polkit/") || path.includes("/widgets/mediaGrabber/")) return "Panel widgets";
+        if (path.includes("/widgets/pass/") || path.includes("/widgets/pinentry/") || path.includes("/widgets/polkit/") || path.includes("/widgets/mediaGrabber/") || path.includes("/widgets/processExplorer/")) return "Panel widgets";
         if (path.includes("/widgetCanvas/")) return "Canvas";
         if (path.includes("/shapes/")) return "Shape lab";
         return "Common toolkit";
