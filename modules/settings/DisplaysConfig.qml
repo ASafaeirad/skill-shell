@@ -36,7 +36,7 @@ ContentPage {
         NoticeBox {
             Layout.fillWidth: true
             materialIcon: "bolt"
-            text: "Save all changes applies every display card and writes the layout to ~/.config/hypr/quickshell/monitors.lua. It is loaded automatically by your Hyprland Lua configuration."
+            text: `Save all changes applies every display card and saves the layout for the monitors connected now (${Monitors.profileLabel}). Hyprland switches to the saved layout whenever this monitor setup is connected again.`
         }
 
         RowLayout {
@@ -216,7 +216,7 @@ ContentPage {
             }
 
             function rule() {
-                return Monitors.buildRule(card.modelData.name, {
+                return Monitors.buildRule(Monitors.outputSelector(card.modelData), {
                     "disabled": !card.selEnabled,
                     "mode": `${card.selRes}@${card.selRefresh}`,
                     "position": `${card.posX}x${card.posY}`,
