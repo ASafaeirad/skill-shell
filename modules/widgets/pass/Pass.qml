@@ -1,3 +1,4 @@
+import qs
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -37,12 +38,14 @@ Panel {
         id: dialog
 
         layerNamespace: "quickshell:pass"
-        // While an entry is decrypting, gpg may raise the pinentry dialog.
-        // Release the shared grab as well as exclusive keyboard focus so
-        // pinentry can take focus without dismissing this panel. Both return
-        // once the load ends.
-        dismissOnFocusGrab: !PassService.loading
-        keyboardFocus: PassService.loading ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+        // While the shell's pinentry dialog asks for the passphrase, release
+        // the shared grab and exclusive keyboard focus so it can take focus
+        // without dismissing this panel. Tie this to pinentry rather than to
+        // PassService.loading: a cached unlock finishes within a frame, and
+        // Hyprland clears a grab re-activated that fast, closing the panel.
+        readonly property bool pinentryOpen: GlobalStates.pinentry?.opened ?? false
+        dismissOnFocusGrab: !pinentryOpen
+        keyboardFocus: pinentryOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
         onDismissed: {
             // The pinentry window clears the shared focus grab, which lands
             // here. Closing now would kill `pass show` and drop the pending
