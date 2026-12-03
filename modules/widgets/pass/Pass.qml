@@ -38,7 +38,10 @@ Panel {
 
         layerNamespace: "quickshell:pass"
         // While an entry is decrypting, gpg may raise the pinentry dialog.
-        // Let it take the keyboard; Exclusive comes back once the load ends.
+        // Release the shared grab as well as exclusive keyboard focus so
+        // pinentry can take focus without dismissing this panel. Both return
+        // once the load ends.
+        dismissOnFocusGrab: !PassService.loading
         keyboardFocus: PassService.loading ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
         onDismissed: {
             // The pinentry window clears the shared focus grab, which lands
