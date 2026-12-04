@@ -16,7 +16,7 @@ import qs.modules.common.widgets
  * occupied: indicator dot uses on-secondary-container instead of inactive text.
  *   selected uses on-primary. Geometry comes from the m3Workspace tokens;
  *   state layers stay within the marker height while the hit area fills the bar.
- * shape: "round" (default) | "square"; M3's square shape keeps small corners,
+ * shape: "round" (default) | "square" | "rectangular" (no rounding); M3's square shape keeps small corners,
  *   for a button that sits in a grid of equal cells (a calendar day).
  * selected: toggle-button state; a selected button uses selectedVariant colours.
  * selectedVariant: "filled" (default) | "tonal"; colour treatment when selected.
@@ -95,9 +95,10 @@ RippleButton {
     leftPadding: variant === "indicator" ? 0 : tileLayout ? Appearance.spacing.xs : (materialIcon.length > 0 ? Appearance.spacing.lg : Appearance.spacing.xl)
     rightPadding: variant === "indicator" ? 0 : tileLayout ? Appearance.spacing.xs : Appearance.spacing.xl
     buttonRadius: tileLayout ? Appearance.rounding.large
+        : shape === "rectangular" ? 0
         : shape === "square" ? Appearance.rounding.small
         : Appearance.rounding.full
-    buttonRadiusPressed: shape === "square" ? Appearance.rounding.verysmall : Appearance.rounding.small
+    buttonRadiusPressed: shape === "rectangular" ? 0 : shape === "square" ? Appearance.rounding.verysmall : Appearance.rounding.small
     opacity: 1
 
     toggled: selected

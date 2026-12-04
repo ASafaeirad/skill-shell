@@ -1087,38 +1087,43 @@ M3.DialogCard {
                                     M3.Button {
                                         visible: header.modelData.fixed !== true
                                         anchors.verticalCenter: parent.verticalCenter
-                                        anchors.left: header.modelData.alignRight ? undefined : parent.left
-                                        anchors.right: header.modelData.alignRight ? parent.right : undefined
-                                        anchors.leftMargin: -Appearance.spacing.xs
-                                        anchors.rightMargin: -Appearance.spacing.xs
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
                                         implicitHeight: Appearance.sizes.m3ChipHeightCompact
-                                        leftPadding: Appearance.spacing.xs
-                                        rightPadding: Appearance.spacing.xs
+                                        leftPadding: 0
+                                        rightPadding: 0
                                         variant: "text"
-                                        toggleable: true
-                                        selected: header.active
-                                        selectedVariant: "tonal"
+                                        shape: "rectangular"
                                         onClicked: root.setSort(header.modelData.key)
 
                                         content: Component {
-                                            Row {
-                                                spacing: Appearance.spacing.xxs
-                                                layoutDirection: header.modelData.alignRight ? Qt.RightToLeft : Qt.LeftToRight
+                                            Item {
+                                                implicitWidth: header.width
+                                                implicitHeight: headerLabel.implicitHeight
 
-                                                StyledText {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    text: header.modelData.label
-                                                    font.family: Appearance.font.family.monospace
-                                                    font.pixelSize: Appearance.font.pixelSize.smallest
-                                                    font.letterSpacing: 0.6
-                                                    color: header.active ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colSubtext
-                                                }
-                                                MaterialSymbol {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    visible: header.active
-                                                    text: root.sortDir > 0 ? "arrow_upward" : "arrow_downward"
-                                                    iconSize: Appearance.font.pixelSize.smaller
-                                                    color: Appearance.colors.colOnSecondaryContainer
+                                                Row {
+                                                    id: headerLabel
+
+                                                    anchors.right: header.modelData.key === "mem" ? parent.right : undefined
+                                                    anchors.left: header.modelData.key === "mem" ? undefined : parent.left
+                                                    spacing: Appearance.spacing.xxs
+
+                                                    StyledText {
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: header.modelData.label
+                                                        font.family: Appearance.font.family.monospace
+                                                        font.pixelSize: Appearance.font.pixelSize.smallest
+                                                        font.letterSpacing: 0.6
+                                                        font.weight: header.active ? Font.DemiBold : Font.Normal
+                                                        color: header.active ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
+                                                    }
+                                                    MaterialSymbol {
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        opacity: header.active ? 1 : 0
+                                                        text: root.sortDir > 0 ? "arrow_upward" : "arrow_downward"
+                                                        iconSize: Appearance.font.pixelSize.smaller
+                                                        color: Appearance.colors.colPrimary
+                                                    }
                                                 }
                                             }
                                         }
@@ -1235,7 +1240,7 @@ M3.DialogCard {
                                     }
                                     StyledText {
                                         Layout.preferredWidth: root.columnWidth("thr")
-                                        horizontalAlignment: Text.AlignRight
+                                        horizontalAlignment: Text.AlignLeft
                                         text: row.thr
                                         font.family: Appearance.font.family.monospace
                                         font.pixelSize: Appearance.font.pixelSize.smaller
