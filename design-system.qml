@@ -613,13 +613,13 @@ ApplicationWindow {
             }
             PreviewCard {
                 title: "Shapes"
-                description: "shape: round (default) · square. Square keeps small corners for a button in a grid of equal cells, such as a calendar day; press it to see the corners tighten."
+                description: "shape: round (default) · square · rectangular (no rounding). Square keeps small corners for a button in a grid of equal cells, such as a calendar day; press it to see the corners tighten."
                 Repeater {
-                    model: ["round", "square"]
+                    model: ["round", "square", "rectangular"]
                     M3.Button { required property string modelData; variant: "tonal"; shape: modelData; text: modelData }
                 }
                 Repeater {
-                    model: ["round", "square"]
+                    model: ["round", "square", "rectangular"]
                     M3.Button { required property string modelData; variant: "text"; shape: modelData; toggleable: true; selected: true; text: modelData }
                 }
             }
