@@ -69,6 +69,14 @@ Singleton {
                 property bool inhibit: false
             }
 
+            property JsonObject processExplorer: JsonObject {
+                property string sortKey: "cpu"
+                property int sortDir: -1
+                property string query: ""
+                property string scope: "all"
+                property bool tree: false
+            }
+
             property JsonObject gameMode: JsonObject {
                 // Power mode selected before game mode pinned "performance", restored when it
                 // is switched off. Persisted rather than held in the toggle: game mode's own
