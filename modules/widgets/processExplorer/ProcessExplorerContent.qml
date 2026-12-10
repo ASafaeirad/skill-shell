@@ -32,11 +32,12 @@ M3.DialogCard {
     implicitHeight: 2 * (Appearance.sizes.elevationMargin + root.borderWidth) + body.implicitHeight
 
     // Table state
-    property string sortKey: "cpu"
-    property int sortDir: -1
-    property string query: ""
-    property string scope: "all"
-    property bool tree: false
+    readonly property var tableState: Persistent.states.processExplorer
+    readonly property string sortKey: tableState.sortKey
+    readonly property int sortDir: tableState.sortDir
+    readonly property string query: tableState.query
+    readonly property string scope: tableState.scope
+    readonly property bool tree: tableState.tree
     property int selectedPid: -1
     property var visiblePids: []
     readonly property var selected: root.selectedPid >= 0
@@ -168,10 +169,10 @@ M3.DialogCard {
 
     function setSort(key: string): void {
         if (root.sortKey === key) {
-            root.sortDir = -root.sortDir;
+            root.tableState.sortDir = -root.sortDir;
         } else {
-            root.sortKey = key;
-            root.sortDir = key === "name" || key === "user" || key === "pid" ? 1 : -1;
+            root.tableState.sortKey = key;
+            root.tableState.sortDir = key === "name" || key === "user" || key === "pid" ? 1 : -1;
         }
     }
 
@@ -210,8 +211,6 @@ M3.DialogCard {
     onScopeChanged: root.refreshRows()
     onTreeChanged: root.refreshRows()
     onAboutToAnimateIn: {
-        root.query = "";
-        searchField.text = "";
         root.dialogOpen = false;
         root.dialogLoaded = false;
         root.toast = "";
@@ -279,7 +278,7 @@ M3.DialogCard {
         } else if (event.key === Qt.Key_Slash) {
             searchField.forceActiveFocus();
         } else if (event.key === Qt.Key_T) {
-            root.tree = !root.tree;
+            root.tableState.tree = !root.tree;
         } else if (event.key === Qt.Key_P) {
             SystemMonitor.paused = !SystemMonitor.paused;
         } else if (event.key === Qt.Key_Delete && !searchField.activeFocus && !event.isAutoRepeat) {
@@ -984,11 +983,11 @@ M3.DialogCard {
                                 rightPadding: Appearance.spacing.xxl + Appearance.spacing.xs
                                 font.pixelSize: Appearance.font.pixelSize.smaller
                                 placeholderText: activeFocus ? "Filter by name, command or PID" : "Filter by name, command or PID   /"
-                                onTextChanged: root.query = text
+                                text: root.query
+                                onTextEdited: root.tableState.query = text
                                 Keys.onPressed: event => {
                                     if (event.key === Qt.Key_Escape) {
-                                        if (searchField.text.length > 0)
-                                            searchField.text = "";
+                                        root.tableState.query = "";
                                         root.forceActiveFocus();
                                         event.accepted = true;
                                     } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up
@@ -1017,7 +1016,7 @@ M3.DialogCard {
                                     materialIcon: "close"
                                     tooltip: "Clear filter"
                                     onClicked: {
-                                        searchField.text = "";
+                                        root.tableState.query = "";
                                         root.forceActiveFocus();
                                     }
                                 }
@@ -1033,7 +1032,7 @@ M3.DialogCard {
                                     { displayName: "System", value: "system" }
                                 ]
                                 currentValue: root.scope
-                                onSelected: value => root.scope = value
+                                onSelected: value => root.tableState.scope = value
                             }
 
                             Item {
@@ -1045,7 +1044,7 @@ M3.DialogCard {
                                 text: "Tree"
                                 materialIcon: "account_tree"
                                 selected: root.tree
-                                onClicked: root.tree = !root.tree
+                                onClicked: root.tableState.tree = !root.tree
                             }
                         }
 
