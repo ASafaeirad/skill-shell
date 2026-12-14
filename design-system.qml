@@ -882,6 +882,7 @@ ApplicationWindow {
                 M3.Chip { variant: "suggestion"; text: "Sounds good" }
                 M3.Chip { variant: "assist"; text: "Disabled"; materialIcon: "block"; enabled: false }
                 M3.Chip { variant: "filter"; text: "Locked download"; selected: true; readOnly: true }
+                M3.Chip { variant: "filter"; text: "Package cache"; trailingText: "61.8 GiB"; selected: true }
             }
         }
     }

@@ -23,6 +23,7 @@ import qs.modules.widgets.overlay
 import qs.modules.widgets.overview
 import qs.modules.widgets.pinentry
 import qs.modules.widgets.polkit
+import qs.modules.widgets.diskCleaner
 import qs.modules.widgets.processExplorer
 import qs.modules.widgets.regionSelector
 import qs.modules.widgets.screenCorners
@@ -60,6 +61,7 @@ ShellRoot {
     PanelLoader { component: GmailInbox {} }
 
     PanelLoader { component: Background {} }
+    PanelLoader { component: DiskCleaner {} }
     PanelLoader { component: KeyDisplay {} }
     PanelLoader { component: Lock {} }
     PanelLoader { component: MediaControls {} }

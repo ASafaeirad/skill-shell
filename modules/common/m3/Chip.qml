@@ -14,6 +14,7 @@ import qs.modules.common.widgets
  * selected: filter and input chips; a selected filter chip shows a check mark.
  *   Controlled: bind it and flip your state in onClicked.
  * removable: input chips get a trailing close icon that emits removeClicked().
+ * trailingText: a smaller figure after the label, such as a size ("63.2 GiB").
  */
 RippleButton {
     id: root
@@ -25,6 +26,7 @@ RippleButton {
     // Keeps the selected choice readable when an in-progress action locks it.
     property bool readOnly: false
     property bool compact: false
+    property string trailingText: ""
 
     signal removeClicked()
 
@@ -69,6 +71,15 @@ RippleButton {
             font.pixelSize: Appearance.font.pixelSize.smallie
             elide: Text.ElideRight
             Layout.fillWidth: true
+        }
+        StyledText {
+            visible: root.trailingText.length > 0
+            text: root.trailingText
+            color: root.labelColor
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            font.features: ({
+                    "tnum": 1
+                })
         }
         MaterialSymbol {
             visible: root.removable
