@@ -293,6 +293,7 @@ Singleton {
 
     animation: QtObject {
         property int hoverOpenDelay: 300
+        property int diskCleanerFeedbackDuration: 4500
 
         property QtObject elementMove: QtObject {
             property int duration: animationCurves.expressiveDefaultSpatialDuration
@@ -455,6 +456,11 @@ Singleton {
         property real processExplorerSparklineWidth: 170
         property real processExplorerSparklineHeight: 56
         property real processExplorerSignalDialogWidth: 380
+        property real diskCleanerWidth: 760
+        property real diskCleanerHeight: 660
+        property real diskCleanerRingSize: 88
+        property real diskCleanerRingStroke: 7
+        property real diskCleanerTierIconSize: 36
         property real notificationPopupWidth: 410
         property real textPopupWidth: 600
         property real textPopupMaxBodyHeight: 500
