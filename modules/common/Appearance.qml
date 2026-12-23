@@ -412,8 +412,12 @@ Singleton {
     }
 
     sizes: QtObject {
-        property real m3QuickSlidersVerticalPadding: 4
-        property real m3QuickSlidersHorizontalPadding: 12
+        property real controlPanelRowHeight: 44 // one slider with its icon and figure
+        property real controlPanelValueWidth: 48
+        property real controlPanelLabelWidth: 64
+        property real controlPanelMenuWidth: 200
+        property real controlPanelPageShift: 24 // how far a page slides in
+        property real controlPanelEmptyTextWidth: 280
         property real m3SliderIconSize: 20
         property real m3SliderIconEdgeMargin: 8
         property real m3SliderIconHandleMargin: 14
@@ -476,7 +480,7 @@ Singleton {
         property real osdWidth: 180
         property real searchWidthCollapsed: 210
         property real searchWidth: 360
-        property real sidebarWidth: 460
+        property real sidebarWidth: 475
         property real sidebarWidthExtended: 750
         property real wallpaperSelectorWidth: 1200
         property real wallpaperSelectorHeight: 690
@@ -493,7 +497,8 @@ Singleton {
         property real m3DialogOverlayHeight: 200
         property real m3QuickTileHeight: 56
         property real m3QuickTileIconSize: 44
-        property real m3QuickTileIconGap: 4
+        property real m3QuickTileIconGap: 8
+        property real m3ListItemDenseHeight: 48
         property real m3IconButtonSize: 40
         property real m3IconButtonSizeMedium: 44
         property real m3IconButtonIconSizeMedium: 30

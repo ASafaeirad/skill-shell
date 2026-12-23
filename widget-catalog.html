@@ -1008,20 +1008,28 @@ modules/widgets/bar/StyledPopup.qml
 modules/widgets/bar/weather/WeatherBar.qml
 modules/widgets/bar/weather/WeatherCard.qml
 modules/widgets/bar/weather/WeatherPopup.qml
+modules/widgets/sidebarRight/PanelHeader.qml
 modules/widgets/sidebarRight/QuickSliders.qml
-modules/widgets/sidebarRight/nightLight/NightLightDialog.qml
+modules/widgets/sidebarRight/SidebarRightContent.qml
+modules/widgets/sidebarRight/notifications/NotificationCard.qml
+modules/widgets/sidebarRight/notifications/NotificationDetail.qml
+modules/widgets/sidebarRight/notifications/NotificationList.qml
+modules/widgets/sidebarRight/pages/BluetoothDeviceItem.qml
+modules/widgets/sidebarRight/pages/BluetoothPage.qml
+modules/widgets/sidebarRight/pages/ControlPage.qml
+modules/widgets/sidebarRight/pages/InternetPage.qml
+modules/widgets/sidebarRight/pages/NightLightPage.qml
+modules/widgets/sidebarRight/pages/PageEmptyState.qml
+modules/widgets/sidebarRight/pages/PageSectionTitle.qml
+modules/widgets/sidebarRight/pages/WifiNetworkItem.qml
 modules/widgets/sidebarRight/pomodoro/PomodoroTimer.qml
 modules/widgets/sidebarRight/pomodoro/PomodoroWidget.qml
 modules/widgets/sidebarRight/pomodoro/Stopwatch.qml
-modules/widgets/sidebarRight/SidebarRightContent.qml
-modules/widgets/sidebarRight/volumeMixer/AudioDeviceSelectorButton.qml
+modules/widgets/sidebarRight/quickToggles/QuickSettings.qml
+modules/widgets/sidebarRight/quickToggles/QuickTile.qml
 modules/widgets/sidebarRight/volumeMixer/VolumeDialog.qml
 modules/widgets/sidebarRight/volumeMixer/VolumeDialogContent.qml
 modules/widgets/sidebarRight/volumeMixer/VolumeMixerEntry.qml
-modules/widgets/sidebarRight/bluetoothDevices/BluetoothDialog.qml
-modules/widgets/sidebarRight/bluetoothDevices/BluetoothDeviceItem.qml
-modules/widgets/sidebarRight/wifiNetworks/WifiDialog.qml
-modules/widgets/sidebarRight/wifiNetworks/WifiNetworkItem.qml
 modules/widgets/pass/Pass.qml
 modules/widgets/pass/PassContent.qml
 modules/widgets/pinentry/Pinentry.qml
@@ -1175,9 +1183,31 @@ modules/widgets/background/Background.qml`
         WeatherPopup:
           "Current conditions panel showing the configured city or GPS location, metric chips, and a six-point, three-hour rain-probability forecast with hourly temperatures.",
         QuickSliders:
-          "Brightness, volume, and microphone sliders that wait for their hardware services before accepting input.",
-        NightLightDialog:
-          "Right-sidebar night light, brightness, and gamma controls built from Material 3 list rows, switches, sliders, dividers, and a text button.",
+          "Brightness, volume and microphone sliders with their value beside them. The volume and microphone icons mute on click and open the app and device mixer on right click; moving a muted slider unmutes it.",
+        PanelHeader:
+          "Control panel title row: today's date, how long the current power source has lasted, and the overflow, settings and power buttons.",
+        NotificationList:
+          "Control panel notifications, one card per app, newest first and split by day, with a silence toggle, Clear all, and Undo while the panel stays open.",
+        NotificationCard:
+          "One app's notifications: the latest with a tone-coloured icon, a count that opens the rest, and a dismiss button. Swipe or middle-click also dismisses.",
+        NotificationDetail:
+          "One notification in full inside an open card, with links and action chips.",
+        ControlPage:
+          "Frame of a control panel page: back button, title, optional switch, content, and a notification count that leads back.",
+        PageEmptyState:
+          "Icon, title, line and single action for a control panel page with nothing to list.",
+        PageSectionTitle:
+          "Section heading inside a control panel page.",
+        InternetPage:
+          "Control panel page with the networking switch, the wired connection and nearby Wi-Fi networks.",
+        BluetoothPage:
+          "Control panel page with the adapter switch, known and found devices, and scanning that stops when the page closes.",
+        NightLightPage:
+          "Control panel page with the Off, Automatic and On mode, warmth and gamma.",
+        QuickSettings:
+          "Two-column grid of quick setting tiles with an edit mode, over the Auto, Saver, Balanced and Performance power profile row.",
+        QuickTile:
+          "One quick setting. Where it has a page, the icon switches it and the rest opens the page; otherwise the whole tile is the switch.",
         PomodoroTimer:
           "Pomodoro countdown with an M3 progress ring and start, pause, resume, and reset actions.",
         PomodoroWidget:
@@ -1185,23 +1215,17 @@ modules/widgets/background/Background.qml`
         Stopwatch:
           "Stopwatch with M3 lap cards and start, pause, resume, lap, and reset actions.",
         SidebarRightContent:
-          "Right sidebar content with M3 icon buttons for edit, reload, settings, and session, plus quick controls and widget groups. Game mode disables devices named touchpad and re-enables them before removing its overrides when turned off, then reloads their configured state. It also pins the performance power mode while on and restores the previously selected mode when turned off, so the 240Hz the config reload restores is backed by a profile that can actually drive it. Camera quick toggle blocks USB video interfaces system-wide through authenticated kernel authorization, including reconnected cameras, and reports failures without claiming access is blocked. Available in both classic and Android layouts.",
-        AudioDeviceSelectorButton:
-          "Material 3 audio input or output tile with the current device name.",
+          "The control panel: header, level sliders, quick settings and notifications. Internet, Bluetooth and Night light open their own page in place of the settings and notifications. The overflow menu edits the tiles and reloads the shell. Escape steps back one level at a time.",
         VolumeDialog:
           "Audio input and output dialog with Material 3 text actions and a divider.",
         VolumeDialogContent:
           "Per-application mixer list and Material 3 audio device dropdown.",
         VolumeMixerEntry:
           "Per-application audio volume slider and mute icon button.",
-        BluetoothDialog:
-          "Bluetooth device dialog with wallpaper-themed dividers, discovery progress, device list, and text actions.",
         BluetoothDeviceItem:
           "Expandable Material 3 device row showing pairing, connection, and battery status with device actions.",
-        WifiDialog:
-          "Wi-Fi dialog with wallpaper-themed dividers, scan progress, network list, and text actions.",
         WifiNetworkItem:
-          "Material 3 network row showing signal strength and security, expanding to a password prompt or a captive-portal action.",
+          "Wi-Fi network row that connects, disconnects or opens an inline password field for a network with no saved profile.",
         Pass:
           "Keyboard-first pass password-store panel with IPC and a global shortcut entry point, releasing its shared focus grab and exclusive focus while the pinentry dialog is open and releasing keyboard focus and the grab as closing starts.",
         PassContent:

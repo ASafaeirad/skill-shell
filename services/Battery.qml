@@ -31,6 +31,42 @@ Singleton {
     property real timeToEmpty: UPower.displayDevice.timeToEmpty
     property real timeToFull: UPower.displayDevice.timeToFull
 
+    // When the power source last changed, and the line saying so.
+    property double sourceSince: 0
+    readonly property string sourceDescription: {
+        if (!root.available)
+            return `Up for ${DateTime.uptime}`;
+        const source = UPower.onBattery ? "On battery" : "Plugged in";
+        const minutes = Math.floor((DateTime.clock.date.getTime() - root.sourceSince) / 60000);
+        if (root.sourceSince === 0 || minutes < 1)
+            return source;
+        const hours = Math.floor(minutes / 60);
+        if (hours < 1)
+            return `${source} for ${minutes} min`;
+        return `${source} for ${hours} h${minutes % 60 > 0 ? ` ${minutes % 60} min` : ""}`;
+    }
+
+    Connections {
+        target: UPower
+        function onOnBatteryChanged() {
+            // The first change is UPower reporting in, not the cable moving.
+            if (root.sourceSince > 0)
+                root.sourceSince = Date.now();
+        }
+    }
+
+    // The change may predate the shell; UPower stamps the adapter whenever its state changes.
+    Process {
+        running: true
+        command: ["bash", "-c", 'busctl get-property org.freedesktop.UPower "$(upower -e | grep -m1 line_power)" org.freedesktop.UPower.Device UpdateTime']
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const seconds = Number(text.trim().split(" ")[1]);
+                root.sourceSince = seconds > 0 ? seconds * 1000 : Date.now();
+            }
+        }
+    }
+
     property real health: (function() {
         const devList = UPower.devices.values;
         for (let i = 0; i < devList.length; ++i) {

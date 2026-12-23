@@ -16,6 +16,8 @@ import QtQuick.Layouts
  * materialIcon and secondaryMaterialIcon draw trailing icons. secondaryIconPosition
  * is normalized to the range (default 0.3); dividerValues can mark that position.
  * Icon presentation is for horizontal, non-mirrored sliders.
+ * muted: greys the track of a slider whose value has no effect right now (muted audio).
+ *   It stays interactive, unlike enabled: false.
  * It doesn't exactly match the spec because the spec sizes are too large on a desktop.
  * Should be at 3/4 scale...
  */
@@ -27,6 +29,7 @@ QQC.Slider {
     property string secondaryMaterialIcon: ""
     property real secondaryIconPosition: 0.3
 
+    property bool muted: false
     property list<real> stopIndicatorValues: [1]
     property list<real> dividerValues: []
     enum Configuration {
@@ -42,9 +45,9 @@ QQC.Slider {
 
     property real handleDefaultWidth: 3
     property real handlePressedWidth: 1.5
-    property color highlightColor: enabled ? Appearance.colors.colPrimary : ColorUtils.applyAlpha(Appearance.m3colors.m3onSurface, Appearance.stateLayer.disabledContent)
-    property color trackColor: enabled ? Appearance.colors.colSecondaryContainer : ColorUtils.applyAlpha(Appearance.m3colors.m3onSurface, Appearance.stateLayer.disabledContainer)
-    property color handleColor: enabled ? Appearance.colors.colPrimary : ColorUtils.applyAlpha(Appearance.m3colors.m3onSurface, Appearance.stateLayer.disabledContent)
+    property color highlightColor: enabled ? (muted ? Appearance.colors.colSubtext : Appearance.colors.colPrimary) : ColorUtils.applyAlpha(Appearance.m3colors.m3onSurface, Appearance.stateLayer.disabledContent)
+    property color trackColor: enabled ? (muted ? Appearance.colors.colLayer4Base : Appearance.colors.colSecondaryContainer) : ColorUtils.applyAlpha(Appearance.m3colors.m3onSurface, Appearance.stateLayer.disabledContainer)
+    property color handleColor: enabled ? (muted ? Appearance.colors.colSubtext : Appearance.colors.colPrimary) : ColorUtils.applyAlpha(Appearance.m3colors.m3onSurface, Appearance.stateLayer.disabledContent)
     property color dotColor: enabled ? Appearance.m3colors.m3onSecondaryContainer : ColorUtils.applyAlpha(Appearance.m3colors.m3onSurface, Appearance.stateLayer.disabledContent)
     property color dotColorHighlighted: enabled ? Appearance.m3colors.m3onPrimary : ColorUtils.applyAlpha(Appearance.m3colors.m3onSurface, Appearance.stateLayer.disabledContent)
     property real unsharpenRadius: Appearance.rounding.unsharpen

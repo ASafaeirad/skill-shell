@@ -556,6 +556,15 @@ ApplicationWindow {
                     currentValue: 1
                 }
                 M3.ButtonGroup {
+                    width: Appearance.spacing.xxl * 10
+                    variant: "segmented"
+                    segmentStyle: "filled"
+                    equalWidth: true
+                    options: [{ displayName: "Auto", value: 0 }, { displayName: "Saver", value: 1 }, { displayName: "Balanced", value: 2 }]
+                    currentValue: root.sampleOption
+                    onSelected: value => root.sampleOption = value
+                }
+                M3.ButtonGroup {
                     variant: "segmented"
                     readOnly: true
                     options: [{ displayName: "Video", value: 0 }, { displayName: "Audio", value: 1 }]
@@ -659,7 +668,9 @@ ApplicationWindow {
                     supportingText: "Connected"
                     materialIcon: "bluetooth"
                     leadingAction: () => sampleTileSelected = !sampleTileSelected
-                    leadingSelected: sampleTileSelected
+                    selected: sampleTileSelected
+                    selectedVariant: "tonal"
+                    trailingIcon: "chevron_right"
                     property bool sampleTileSelected: true
                 }
             }
@@ -1053,6 +1064,8 @@ ApplicationWindow {
                         M3.Switch { checked: true }
                     }
                     M3.Divider {}
+                    M3.ListItem { Layout.fillWidth: true; text: "Dense two-line"; supportingText: "Needs a password"; leadingIcon: "wifi"; trailingIcon: "lock"; dense: true }
+                    M3.Divider {}
                     M3.ListItem { Layout.fillWidth: true; text: "Static row"; supportingText: "interactive: false"; interactive: false }
                 }
             }
@@ -1442,6 +1455,13 @@ ApplicationWindow {
                     width: Appearance.spacing.xxl * 8
                     value: root.sampleValue
                     configuration: M3.Slider.Configuration.M
+                    onMoved: root.sampleValue = value
+                }
+                M3.Slider {
+                    width: Appearance.spacing.xxl * 8
+                    value: root.sampleValue
+                    configuration: M3.Slider.Configuration.M
+                    muted: true
                     onMoved: root.sampleValue = value
                 }
                 M3.Slider {

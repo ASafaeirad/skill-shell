@@ -38,6 +38,8 @@ ContentPage {
         if (mode === "auto") {
             if (Config.options.battery.powerMode === "performance")
                 return "Follows your power mode, which pins Performance on both power sources.";
+            if (Config.options.battery.powerMode === "balanced")
+                return "Follows your power mode, which pins Default on both power sources.";
             if (Config.options.battery.powerMode === "powersaver")
                 return "Follows your power mode, which pins Quiet on both power sources.";
             return "Follows your power mode — plugged in uses Default, on battery uses Quiet.";

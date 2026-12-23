@@ -24,9 +24,13 @@ import qs.modules.common.widgets
  *   neutral toggle colours (surface container, on-surface-variant) instead of
  *   the variant's own, as M3 specifies. Leave it off for a plain action.
  * trailingText: a smaller figure after the label, such as a size ("~42 MB").
- * tileLayout: a 56px, leading-aligned quick settings button with a supporting
- * line and the shell's layer surface for its inactive container.
- * leadingAction: an independent icon action on a tile, with leadingSelected.
+ * tileLayout: a 56px, leading-aligned quick settings button: an icon block that
+ *   lights up while the setting is on, a label and a supporting line. Pair it with
+ *   selectedVariant "tonal" so the block stands out from the selected container.
+ * leadingAction: makes a tile's icon block its own button, for a tile whose body
+ *   opens something. leadingSelected lights the block; it defaults to selected.
+ * trailingIcon: a small icon at the tile's end, such as a chevron.
+ * labelSize: the label's pixel size, for a button in a packed row.
  * content: the button's content slot, for the rare button whose label is not
  *   text (the bar's status pill is a row of indicator icons). It replaces the
  *   icon/label row and keeps the container, padding and state layers. Colour
@@ -51,7 +55,9 @@ RippleButton {
     property string supportingText: ""
     property bool tileLayout: false
     property var leadingAction: null
-    property bool leadingSelected: false
+    property bool leadingSelected: selected
+    property string trailingIcon: ""
+    property real labelSize: tileLayout ? Appearance.font.pixelSize.smallie : Appearance.font.pixelSize.small
     property Component content: null
     property bool externalHover: false
     property bool error: false
@@ -73,7 +79,7 @@ RippleButton {
             : variant === "elevated" ? Appearance.colors.colSurfaceContainerLow
             : "transparent")
         : selected ? (selectedVariant === "tonal" ? accentContainerColor : accentColor)
-        : tileLayout ? Appearance.colors.colLayer2
+        : tileLayout ? Appearance.colors.colLayer3
         : variant === "filled" ? accentColor
         : variant === "tonal" ? accentContainerColor
         : variant === "elevated" ? Appearance.colors.colSurfaceContainerLow
@@ -83,7 +89,7 @@ RippleButton {
             : occupied ? Appearance.m3colors.m3onSecondaryContainer : Appearance.colors.colOnLayer1Inactive)
         : unselectedToggle ? Appearance.colors.colOnSurfaceVariant
         : selected ? (selectedVariant === "tonal" ? accentContainerContentColor : accentContentColor)
-        : tileLayout ? Appearance.colors.colOnLayer2
+        : tileLayout ? Appearance.colors.colOnLayer3
         : variant === "filled" ? accentContentColor
         : variant === "tonal" ? accentContainerContentColor
         : accentColor
@@ -94,7 +100,7 @@ RippleButton {
     bottomInset: topInset
     leftPadding: variant === "indicator" ? 0 : tileLayout ? Appearance.spacing.xs : (materialIcon.length > 0 ? Appearance.spacing.lg : Appearance.spacing.xl)
     rightPadding: variant === "indicator" ? 0 : tileLayout ? Appearance.spacing.xs : Appearance.spacing.xl
-    buttonRadius: tileLayout ? Appearance.rounding.large
+    buttonRadius: tileLayout ? Appearance.rounding.normal
         : shape === "rectangular" ? 0
         : shape === "square" ? Appearance.rounding.small
         : Appearance.rounding.full
@@ -151,23 +157,44 @@ RippleButton {
 
             IconButton {
                 visible: root.tileLayout && root.leadingAction !== null && root.materialIcon.length > 0
-                variant: "filled"
+                variant: "tonal"
+                selectedVariant: "filled"
                 toggleable: true
                 selected: root.leadingSelected
-                buttonRadius: root.leadingSelected ? Appearance.rounding.normal : Appearance.rounding.full
+                buttonRadius: Appearance.rounding.small
+                buttonRadiusPressed: Appearance.rounding.verysmall
+                iconSize: Appearance.font.pixelSize.hugeass
                 Layout.preferredWidth: Appearance.sizes.m3QuickTileIconSize
                 Layout.preferredHeight: Appearance.sizes.m3QuickTileIconSize
                 materialIcon: root.materialIcon
                 onClicked: if (root.leadingAction) root.leadingAction()
             }
+            Rectangle {
+                visible: root.tileLayout && root.leadingAction === null && root.materialIcon.length > 0
+                Layout.preferredWidth: Appearance.sizes.m3QuickTileIconSize
+                Layout.preferredHeight: Appearance.sizes.m3QuickTileIconSize
+                radius: Appearance.rounding.small
+                color: root.leadingSelected && root.enabled ? root.accentColor : Appearance.colors.colSurfaceContainerHighest
+
+                Behavior on color {
+                    animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+                }
+
+                MaterialSymbol {
+                    anchors.centerIn: parent
+                    text: root.materialIcon
+                    fill: root.leadingSelected ? 1 : 0
+                    iconSize: Appearance.font.pixelSize.hugeass
+                    color: !root.enabled ? root.contentColor
+                        : root.leadingSelected ? root.accentContentColor : Appearance.colors.colOnSurfaceVariant
+                }
+            }
             MaterialSymbol {
-                visible: (!root.tileLayout || root.leadingAction === null) && root.materialIcon.length > 0
+                visible: !root.tileLayout && root.materialIcon.length > 0
                 text: root.materialIcon
                 fill: root.selected ? 1 : 0
                 iconSize: Appearance.font.pixelSize.larger
                 color: root.contentColor
-                Layout.preferredWidth: root.tileLayout ? Appearance.sizes.m3QuickTileIconSize : implicitWidth
-                horizontalAlignment: Text.AlignHCenter
             }
             ColumnLayout {
                 visible: root.text.length > 0
@@ -176,7 +203,8 @@ RippleButton {
                 StyledText {
                     text: root.text
                     color: root.contentColor
-                    font.pixelSize: root.tileLayout ? Appearance.font.pixelSize.smallie : Appearance.font.pixelSize.small
+                    font.pixelSize: root.labelSize
+                    font.variableAxes: root.tileLayout ? Appearance.font.variableAxes.title : Appearance.font.variableAxes.main
                     font.weight: root.font.weight // so a caller can emphasise the label
                     Layout.fillWidth: true
                     horizontalAlignment: root.tileLayout ? Text.AlignLeft : Text.AlignHCenter
@@ -185,11 +213,17 @@ RippleButton {
                 StyledText {
                     visible: root.supportingText.length > 0
                     text: root.supportingText
-                    color: root.contentColor
+                    color: root.tileLayout && root.enabled ? Appearance.colors.colOnLayer1 : root.contentColor
                     font.pixelSize: Appearance.font.pixelSize.smaller
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                 }
+            }
+            MaterialSymbol {
+                visible: root.trailingIcon.length > 0
+                text: root.trailingIcon
+                iconSize: Appearance.font.pixelSize.larger
+                color: root.contentColor
             }
             StyledText {
                 visible: root.trailingText.length > 0

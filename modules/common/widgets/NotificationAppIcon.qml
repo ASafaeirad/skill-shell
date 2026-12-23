@@ -13,6 +13,13 @@ MaterialShape { // App icon
     property var urgency: NotificationUrgency.Normal
     property bool isUrgent: urgency === NotificationUrgency.Critical
     property var image: ""
+    // "primary" | "tertiary" | "error" draws a plain circle in that container colour,
+    // whatever the urgency. Empty keeps the popups' urgency shapes.
+    property string tone: ""
+    readonly property color toneContentColor: tone === "error" ? Appearance.colors.colOnErrorContainer
+        : tone === "tertiary" ? Appearance.colors.colOnTertiaryContainer
+        : tone === "primary" || isUrgent ? Appearance.colors.colOnPrimaryContainer
+        : Appearance.colors.colOnSecondaryContainer
     property real materialIconScale: 0.57
     property real appIconScale: 0.8
     property real smallAppIconScale: 0.49
@@ -25,9 +32,12 @@ MaterialShape { // App icon
         MaterialShape.Shape.VerySunny,
         MaterialShape.Shape.SoftBurst,
     ]
-    shape: isUrgent ? urgentShapes[Math.floor(Math.random() * urgentShapes.length)] : MaterialShape.Shape.Circle
+    shape: isUrgent && tone === "" ? urgentShapes[Math.floor(Math.random() * urgentShapes.length)] : MaterialShape.Shape.Circle
 
-    color: isUrgent ? Appearance.colors.colPrimaryContainer : Appearance.colors.colSecondaryContainer
+    color: tone === "error" ? Appearance.colors.colErrorContainer
+        : tone === "tertiary" ? Appearance.colors.colTertiaryContainer
+        : tone === "primary" || isUrgent ? Appearance.colors.colPrimaryContainer
+        : Appearance.colors.colSecondaryContainer
     Loader {
         id: materialSymbolLoader
         active: root.appIcon == "" && root.image == ""
@@ -40,7 +50,8 @@ MaterialShape { // App icon
                     "priority_high" : guessedIcon
             }
             anchors.fill: parent
-            color: isUrgent ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnSecondaryContainer
+            color: root.toneContentColor
+            fill: root.tone !== "" ? 1 : 0
             iconSize: root.materialIconSize
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter

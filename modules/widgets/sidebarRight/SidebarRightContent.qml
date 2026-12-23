@@ -1,271 +1,247 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
 import qs
-import qs.services
 import qs.modules.common
 import qs.modules.common.m3 as M3
 import qs.modules.common.widgets
-import QtQuick
-import QtQuick.Controls
-import QtQuick.Layouts
-import Quickshell
-import Quickshell.Bluetooth
-import Quickshell.Hyprland
-
+import qs.modules.widgets.sidebarRight.notifications
+import qs.modules.widgets.sidebarRight.pages
 import qs.modules.widgets.sidebarRight.quickToggles
-import qs.modules.widgets.sidebarRight.quickToggles.classicStyle
-
-import qs.modules.widgets.sidebarRight.bluetoothDevices
-import qs.modules.widgets.sidebarRight.nightLight
 import qs.modules.widgets.sidebarRight.volumeMixer
-import qs.modules.widgets.sidebarRight.wifiNetworks
+import qs.services
 
+/**
+ * The control panel: levels on top, then either the quick settings and notifications or, in
+ * their place, the page of one control.
+ */
 Item {
     id: root
-    property int sidebarWidth: Appearance.sizes.sidebarWidth
-    property int sidebarPadding: 10
+
     property string settingsQmlPath: Quickshell.shellPath("settings.qml")
-    property bool showAudioOutputDialog: false
-    property bool showAudioInputDialog: false
-    property bool showBluetoothDialog: false
-    property bool showNightLightDialog: false
-    property bool showWifiDialog: false
-    property bool editMode: false
+    // "internet" | "bluetooth" | "nightLight", or empty for the main view.
+    property string page: ""
+    property bool editing: false
+    property bool menuOpen: false
+    property bool showOutputMixer: false
+    property bool showInputMixer: false
+    readonly property bool pageOpen: root.page !== ""
+
+    function reset() {
+        root.page = "";
+        root.editing = false;
+        root.menuOpen = false;
+        root.showOutputMixer = false;
+        root.showInputMixer = false;
+    }
+
+    onPageChanged: root.forceActiveFocus()
+
+    // Escape steps back one level at a time; at the main view it is left for the panel to close.
+    Keys.onEscapePressed: event => {
+        if (root.menuOpen)
+            root.menuOpen = false;
+        else if (root.pageOpen)
+            root.page = "";
+        else if (root.editing)
+            root.editing = false;
+        else
+            event.accepted = false;
+    }
 
     Connections {
         target: GlobalStates.sidebarRight
         function onOpenedChanged() {
-            if (!GlobalStates.sidebarRight?.opened) {
-                root.showWifiDialog = false;
-                root.showBluetoothDialog = false;
-                root.showAudioOutputDialog = false;
-                root.showAudioInputDialog = false;
+            if (GlobalStates.sidebarRight.opened) {
+                root.forceActiveFocus();
+                HyprlandData.updateMonitors();
+            } else {
+                root.reset();
+                Notifications.forgetCleared();
             }
         }
     }
 
-    implicitHeight: sidebarRightBackground.implicitHeight
-    implicitWidth: sidebarRightBackground.implicitWidth
-
     StyledRectangularShadow {
-        target: sidebarRightBackground
+        target: background
     }
     Rectangle {
-        id: sidebarRightBackground
+        id: background
 
         anchors.fill: parent
-        implicitHeight: parent.height - Appearance.sizes.hyprlandGapsOut * 2
-        implicitWidth: sidebarWidth - Appearance.sizes.hyprlandGapsOut * 2
         color: Appearance.colors.colLayer0
-        border.width: 1
+        border.width: Appearance.sizes.m3OutlineWidth
         border.color: Appearance.colors.colLayer0Border
         radius: Appearance.rounding.screenRounding - Appearance.sizes.hyprlandGapsOut + 1
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: sidebarPadding
-            spacing: sidebarPadding
+            anchors.margins: Appearance.spacing.s
+            spacing: Appearance.spacing.s
 
-            SystemButtonRow {
-                Layout.fillHeight: false
+            PanelHeader {
+                id: header
+
                 Layout.fillWidth: true
-                // Layout.margins: 10
-                Layout.topMargin: 5
-                Layout.bottomMargin: 0
-            }
-
-            Loader {
-                id: slidersLoader
-                Layout.fillWidth: true
-                visible: active
-                active: {
-                    const configQuickSliders = Config.options.sidebar.quickSliders;
-                    if (!configQuickSliders.enable)
-                        return false;
-                    if (!configQuickSliders.showMic && !configQuickSliders.showVolume &&
-                            !configQuickSliders.showBrightness)
-                        return false;
-                    return true;
-                }
-                sourceComponent: QuickSliders {}
-            }
-
-            LoaderedQuickPanelImplementation {
-                styleName: "classic"
-                sourceComponent: ClassicQuickPanel {}
-            }
-
-            LoaderedQuickPanelImplementation {
-                styleName: "android"
-                sourceComponent: AndroidQuickPanel {
-                    editMode: root.editMode
-                }
-            }
-
-            CenterWidgetGroup {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.fillHeight: true
-                Layout.fillWidth: true
-            }
-
-            BottomWidgetGroup {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.fillHeight: false
-                Layout.fillWidth: true
-                Layout.preferredHeight: implicitHeight
-            }
-        }
-    }
-
-    ToggleDialog {
-        shownPropertyString: "showAudioOutputDialog"
-        dialog: VolumeDialog {
-            isSink: true
-        }
-    }
-
-    ToggleDialog {
-        shownPropertyString: "showAudioInputDialog"
-        dialog: VolumeDialog {
-            isSink: false
-        }
-    }
-
-    ToggleDialog {
-        shownPropertyString: "showBluetoothDialog"
-        dialog: BluetoothDialog {}
-        onShownChanged: {
-            if (!shown) {
-                Bluetooth.defaultAdapter.discovering = false;
-            } else {
-                Bluetooth.defaultAdapter.enabled = true;
-                Bluetooth.defaultAdapter.discovering = true;
-            }
-        }
-    }
-
-    ToggleDialog {
-        shownPropertyString: "showNightLightDialog"
-        dialog: NightLightDialog {}
-    }
-
-    ToggleDialog {
-        shownPropertyString: "showWifiDialog"
-        dialog: WifiDialog {}
-        onShownChanged: {
-            if (!shown)
-                return;
-            Network.enableWifi();
-            Network.rescanWifi();
-        }
-    }
-
-    component ToggleDialog: Loader {
-        id: toggleDialogLoader
-        required property string shownPropertyString
-        property alias dialog: toggleDialogLoader.sourceComponent
-        readonly property bool shown: root[shownPropertyString]
-        anchors.fill: parent
-
-        onShownChanged: if (shown)
-                            toggleDialogLoader.active = true
-        active: shown
-        onActiveChanged: {
-            if (active) {
-                item.show = true;
-                item.forceActiveFocus();
-            }
-        }
-        Connections {
-            target: toggleDialogLoader.item
-            function onDismiss() {
-                toggleDialogLoader.item.show = false;
-                root[toggleDialogLoader.shownPropertyString] = false;
-            }
-            function onVisibleChanged() {
-                if (!toggleDialogLoader.item.visible && !root[toggleDialogLoader.shownPropertyString])
-                    toggleDialogLoader.active = false;
-            }
-        }
-    }
-
-    component LoaderedQuickPanelImplementation: Loader {
-        id: quickPanelImplLoader
-        required property string styleName
-        Layout.alignment: item?.Layout.alignment ?? Qt.AlignHCenter
-        Layout.fillWidth: item?.Layout.fillWidth ?? false
-        visible: active
-        active: Config.options.sidebar.quickToggles.style === styleName
-        Connections {
-            target: quickPanelImplLoader.item
-            function onOpenAudioOutputDialog() {
-                root.showAudioOutputDialog = true;
-            }
-            function onOpenAudioInputDialog() {
-                root.showAudioInputDialog = true;
-            }
-            function onOpenBluetoothDialog() {
-                root.showBluetoothDialog = true;
-            }
-            function onOpenNightLightDialog() {
-                root.showNightLightDialog = true;
-            }
-            function onOpenWifiDialog() {
-                root.showWifiDialog = true;
-            }
-        }
-    }
-
-    component SystemButtonRow: Item {
-        implicitHeight: systemButtonsRow.implicitHeight
-
-        M3.ButtonGroup {
-            id: systemButtonsRow
-            anchors {
-                top: parent.top
-                bottom: parent.bottom
-                right: parent.right
-            }
-            padding: 4
-
-            M3.IconButton {
-                variant: "filled"
-                toggleable: true
-                selected: root.editMode
-                visible: Config.options.sidebar.quickToggles.style === "android"
-                materialIcon: "edit"
-                onClicked: root.editMode = !root.editMode
-                tooltip: "Edit quick toggles" + (root.editMode
-                                                  ? "\nLMB to enable/disable\nRMB to toggle size\nScroll to swap position" :
-                                                    "")
-            }
-            M3.IconButton {
-                variant: "filled"
-                toggleable: true
-                materialIcon: "restart_alt"
-                onClicked: {
-                    Quickshell.execDetached(["hyprctl", "reload"]);
-                    Quickshell.reload(true);
-                }
-                tooltip: "Reload Hyprland & Quickshell"
-            }
-            M3.IconButton {
-                variant: "filled"
-                toggleable: true
-                materialIcon: "settings"
-                onClicked: {
+                Layout.margins: Appearance.spacing.xs
+                Layout.leftMargin: Appearance.spacing.m
+                menuOpen: root.menuOpen
+                onMenuToggled: root.menuOpen = !root.menuOpen
+                onSettingsRequested: {
                     GlobalStates.sidebarRight?.close();
                     Quickshell.execDetached(["qs", "-p", root.settingsQmlPath]);
                 }
-                tooltip: "Settings"
+                onSessionRequested: GlobalStates.session?.open()
             }
-            M3.IconButton {
-                variant: "filled"
-                toggleable: true
-                materialIcon: "power_settings_new"
-                onClicked: {
-                    GlobalStates.session?.open();
+
+            QuickSliders {
+                visible: options.enable && (options.showBrightness || options.showVolume || options.showMic)
+                Layout.fillWidth: true
+                onOpenMixer: isSink => {
+                    if (isSink)
+                        root.showOutputMixer = true;
+                    else
+                        root.showInputMixer = true;
                 }
-                tooltip: "Session"
             }
+
+            QuickSettings {
+                visible: !root.pageOpen
+                Layout.fillWidth: true
+                editing: root.editing
+                onPageRequested: page => root.page = page
+                onEditingFinished: root.editing = false
+            }
+
+            NotificationList {
+                visible: !root.pageOpen
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+            }
+
+            Loader {
+                visible: root.pageOpen
+                active: root.pageOpen
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                sourceComponent: root.page === "internet" ? internetPage
+                    : root.page === "bluetooth" ? bluetoothPage
+                    : root.page === "nightLight" ? nightLightPage : null
+            }
+        }
+    }
+
+    Component {
+        id: internetPage
+        InternetPage {
+            onCloseRequested: root.page = ""
+        }
+    }
+    Component {
+        id: bluetoothPage
+        BluetoothPage {
+            onCloseRequested: root.page = ""
+        }
+    }
+    Component {
+        id: nightLightPage
+        NightLightPage {
+            onCloseRequested: root.page = ""
+        }
+    }
+
+    // Any click outside the menu closes it.
+    MouseArea {
+        anchors.fill: parent
+        visible: root.menuOpen
+        acceptedButtons: Qt.AllButtons
+        onPressed: root.menuOpen = false
+
+        StyledRectangularShadow {
+            target: menu
+        }
+        M3.Menu {
+            id: menu
+
+            anchors {
+                top: parent.top
+                right: parent.right
+                topMargin: Appearance.spacing.s + Appearance.spacing.xs + header.height + Appearance.spacing.xxs
+                // Under the menu's own button, the third from the end.
+                rightMargin: Appearance.spacing.s + Appearance.sizes.m3IconButtonSize * 2 + Appearance.spacing.xs * 4
+            }
+            width: Appearance.sizes.controlPanelMenuWidth
+            height: menuItems.implicitHeight + Appearance.spacing.s * 2
+
+            ColumnLayout {
+                id: menuItems
+
+                anchors.fill: parent
+                anchors.topMargin: Appearance.spacing.s
+                anchors.bottomMargin: Appearance.spacing.s
+                spacing: 0
+
+                M3.MenuItem {
+                    Layout.fillWidth: true
+                    leadingIcon: "edit"
+                    text: "Edit tiles"
+                    onClicked: {
+                        root.menuOpen = false;
+                        root.page = "";
+                        root.editing = true;
+                    }
+                }
+                M3.MenuItem {
+                    Layout.fillWidth: true
+                    leadingIcon: "refresh"
+                    text: "Reload shell"
+                    onClicked: {
+                        root.menuOpen = false;
+                        Quickshell.execDetached(["hyprctl", "reload"]);
+                        Quickshell.reload(true);
+                    }
+                }
+            }
+        }
+    }
+
+    MixerDialog {
+        shown: root.showOutputMixer
+        isSink: true
+        onDismissed: root.showOutputMixer = false
+    }
+    MixerDialog {
+        shown: root.showInputMixer
+        isSink: false
+        onDismissed: root.showInputMixer = false
+    }
+
+    component MixerDialog: Loader {
+        id: mixerLoader
+
+        property bool shown: false
+        property bool isSink: true
+
+        signal dismissed()
+
+        anchors.fill: parent
+        active: false
+        onShownChanged: {
+            if (shown) {
+                active = true;
+                item.show = true;
+                item.forceActiveFocus();
+            } else if (item) {
+                item.show = false;
+            }
+        }
+        sourceComponent: VolumeDialog {
+            isSink: mixerLoader.isSink
+            onDismiss: mixerLoader.dismissed()
+            // Unload once the closing animation is over.
+            onVisibleChanged: if (!visible && !mixerLoader.shown) mixerLoader.active = false
         }
     }
 }

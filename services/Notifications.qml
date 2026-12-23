@@ -204,7 +204,24 @@ Singleton {
         root.discard(id); // Emit signal
     }
 
+    // What the last clear removed, as JSON, until forgetCleared().
+    property var clearedNotifications: []
+
+    function undoDiscardAll() {
+        // The senders have been told their notifications were dismissed, so these come back
+        // like ones loaded from disk: readable, without actions.
+        const restored = root.clearedNotifications.map((notif) => notifComponent.createObject(root, Object.assign({}, notif, { "actions": [] })));
+        root.clearedNotifications = [];
+        root.list = [...restored, ...root.list].sort((a, b) => a.time - b.time);
+        notifFileView.setText(stringifyList(root.list));
+    }
+
+    function forgetCleared() {
+        root.clearedNotifications = [];
+    }
+
     function discardAllNotifications() {
+        root.clearedNotifications = root.list.map((notif) => notifToJSON(notif));
         root.list = []
         triggerListChange()
         notifFileView.setText(stringifyList(root.list));

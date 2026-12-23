@@ -3,7 +3,7 @@ import qs.services
 
 QuickToggleModel {
     name: "Camera"
-    statusText: Camera.busy ? "Changing…" : Camera.error ? "Failed" : !Camera.available ? "Unavailable" : Camera.blocked ? "Blocked" : "Allowed"
+    statusText: Camera.busy ? "Changing…" : Camera.error ? "Failed" : !Camera.available ? "Unavailable" : Camera.blocked ? "Off" : "On"
     toggled: Camera.available && !Camera.blocked
     available: Camera.available && !Camera.busy
     icon: Camera.blocked ? "videocam_off" : "videocam"

@@ -1,38 +1,20 @@
 import QtQuick
-import Quickshell
-import qs
-import qs.modules.common
-import qs.modules.common.functions
-import qs.modules.common.widgets
 import qs.services
 
 QuickToggleModel {
-    property bool auto: Config.options.light.night.automatic
-    property bool activeNow: Hyprsunset.temperatureActive
-
-    name: auto
-        ? `${"Night Light"} · ${"Automatic"}`
-        : "Night Light"
-    statusText: activeNow
-        ? "Enabled now"
-        : (auto ? "Disabled now" : "Disabled")
-    // Keep the control visibly enabled when automatic mode is configured,
-    // while statusText reports whether the temperature filter is active now.
-    toggled: auto || activeNow
-    icon: auto ? "night_sight_auto" : "bedtime"
-    mainAction: () => {
-        Hyprsunset.toggleTemperature();
-    }
+    name: "Night light"
+    // Lit while the screen is actually warm; the mode says why.
+    toggled: Hyprsunset.temperatureActive
+    statusText: Hyprsunset.mode === "auto" ? `Auto · ${toggled ? "on" : "off"} now` : toggled ? "On" : "Off"
+    icon: "nightlight"
     hasMenu: true
-    altAction: () => {
-        Config.options.light.night.automatic = !Config.options.light.night.automatic;
+    mainAction: () => {
+        // On goes back to the schedule; a schedule that has it on right now is switched off.
+        if (Hyprsunset.mode === "on")
+            Hyprsunset.setMode("auto");
+        else
+            Hyprsunset.setMode(toggled ? "off" : "on");
     }
-    Component.onCompleted: {
-        Hyprsunset.fetchState();
-    }
-    tooltipText: `${"Night Light"} · ${
-        auto ? "Automatic" : "Manual"
-    } · ${
-        activeNow ? "Enabled now" : "Disabled now"
-    }`
+    Component.onCompleted: Hyprsunset.fetchState()
+    tooltipText: toggled ? "Night light is warming the screen" : "Night light"
 }

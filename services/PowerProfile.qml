@@ -1,6 +1,7 @@
 pragma Singleton
 
 import qs.modules.common
+import qs.modules.common.functions
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
@@ -10,7 +11,7 @@ import QtQuick
  * Applies power policy by invoking the `power` CLI (~/.local/bin/power), which is the single
  * source of truth for what each state means. This service only decides *when* to invoke it and
  * which mode is selected, never *what* a mode does -- profile names and refresh rates live in
- * the script. Modes: auto (follow the source), performance and powersaver (pinned on both).
+ * the script. Modes: auto (follow the source), performance, balanced and powersaver (pinned on both).
  *
  * Trigger is UPower.onBattery (the AC line), deliberately not Battery.isPluggedIn. The latter
  * is `isCharging || PendingCharge`, which reads false once the battery reaches full while
@@ -45,7 +46,7 @@ Singleton {
         // not guaranteed to have re-evaluated by the time this handler runs, so the process
         // could launch with the previous mode. That failed silently -- the CLI succeeds, it
         // just applies the wrong thing.
-        applyProc.command = ["power", "mode", root.powerMode];
+        applyProc.command = PowerModes.command(root.powerMode);
         applyProc.running = true;
     }
 

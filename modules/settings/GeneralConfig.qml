@@ -114,6 +114,11 @@ ContentPage {
                     "value": "performance"
                 },
                 {
+                    "displayName": "Balanced",
+                    "icon": "balance",
+                    "value": "balanced"
+                },
+                {
                     "displayName": "Power Saver",
                     "icon": "energy_savings_leaf",
                     "value": "powersaver"

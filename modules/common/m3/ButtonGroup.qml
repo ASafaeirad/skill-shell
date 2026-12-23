@@ -9,6 +9,8 @@ import qs.modules.common.widgets
  *
  * M3.ButtonGroup { variant: "segmented"; options: [{ displayName: "On", value: true }]; currentValue: enabled }
  * variant: "connected" (default) | "segmented". Connected groups accept button children.
+ * segmentStyle: "outlined" (default) | "filled", M3 Expressive's connected look: separate
+ *   filled segments with small inner corners, the selected one a full pill. For packed rows.
  * Segmented groups bind currentValue and emit selected(value); configKey can bind a setting.
  */
 Rectangle {
@@ -28,6 +30,8 @@ Rectangle {
     property bool equalWidth: false
     property bool surface: false
     property bool compact: false
+    property string segmentStyle: "outlined"
+    readonly property bool filledSegments: segmentStyle === "filled"
 
     signal selected(var value)
 
@@ -76,24 +80,33 @@ Rectangle {
         y: root.padding
         width: root.width - root.padding * 2
         visible: root.variant === "segmented"
-        spacing: Appearance.sizes.m3OutlineWidth
+        spacing: root.filledSegments ? Appearance.spacing.xxs : Appearance.sizes.m3OutlineWidth
         Repeater {
             id: segmentedRepeater
             model: root.variant === "segmented" ? root.options : []
             delegate: Button {
                 required property var modelData
                 required property int index
-                variant: "outlined"
+                variant: root.filledSegments ? "tonal" : "outlined"
                 toggleable: true
                 selectedVariant: "filled"
                 selected: root.currentValue == modelData.value
                 text: modelData.displayName ?? ""
                 materialIcon: modelData.icon ?? ""
                 implicitHeight: root.compact ? Appearance.sizes.m3ChipHeightCompact : Appearance.sizes.m3ButtonHeight
-                width: root.equalWidth ? (segmentedFlow.width - (root.options.length - 1) * segmentedFlow.spacing) / root.options.length : implicitWidth
-                buttonRadius: 0
-                buttonLeftRadius: index === 0 ? Appearance.rounding.full : 0
-                buttonRightRadius: index === root.options.length - 1 ? Appearance.rounding.full : 0
+                // Whole pixels, so rounding can't wrap the row; the last segment takes what is left.
+                readonly property real equalShare: Math.floor((segmentedFlow.width - (root.options.length - 1) * segmentedFlow.spacing) / root.options.length)
+                width: !root.equalWidth ? implicitWidth
+                    : index < root.options.length - 1 ? equalShare
+                    : segmentedFlow.width - index * (equalShare + segmentedFlow.spacing)
+                readonly property real innerRadius: !root.filledSegments ? 0 : selected ? Appearance.rounding.full : Appearance.rounding.unsharpenmore
+                buttonRadius: innerRadius
+                buttonLeftRadius: index === 0 ? Appearance.rounding.full : innerRadius
+                buttonRightRadius: index === root.options.length - 1 ? Appearance.rounding.full : innerRadius
+                labelSize: root.filledSegments ? Appearance.font.pixelSize.smaller : Appearance.font.pixelSize.small
+                leftPadding: root.filledSegments ? Appearance.spacing.s : materialIcon.length > 0 ? Appearance.spacing.lg : Appearance.spacing.xl
+                rightPadding: root.filledSegments ? Appearance.spacing.s : Appearance.spacing.xl
+                colBackground: root.filledSegments && !selected ? Appearance.colors.colLayer3 : containerColor
                 pointingHandCursor: !root.readOnly
                 rippleEnabled: !root.readOnly
                 onClicked: if (!root.readOnly) root.selected(modelData.value)
