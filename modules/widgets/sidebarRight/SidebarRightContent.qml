@@ -10,7 +10,6 @@ import qs.modules.common.widgets
 import qs.modules.widgets.sidebarRight.notifications
 import qs.modules.widgets.sidebarRight.pages
 import qs.modules.widgets.sidebarRight.quickToggles
-import qs.modules.widgets.sidebarRight.volumeMixer
 import qs.services
 
 /**
@@ -216,32 +215,5 @@ Item {
         shown: root.showInputMixer
         isSink: false
         onDismissed: root.showInputMixer = false
-    }
-
-    component MixerDialog: Loader {
-        id: mixerLoader
-
-        property bool shown: false
-        property bool isSink: true
-
-        signal dismissed()
-
-        anchors.fill: parent
-        active: false
-        onShownChanged: {
-            if (shown) {
-                active = true;
-                item.show = true;
-                item.forceActiveFocus();
-            } else if (item) {
-                item.show = false;
-            }
-        }
-        sourceComponent: VolumeDialog {
-            isSink: mixerLoader.isSink
-            onDismiss: mixerLoader.dismissed()
-            // Unload once the closing animation is over.
-            onVisibleChanged: if (!visible && !mixerLoader.shown) mixerLoader.active = false
-        }
     }
 }
