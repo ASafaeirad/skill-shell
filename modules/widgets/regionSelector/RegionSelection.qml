@@ -20,7 +20,12 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "quickshell:regionSelector"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: screenshotReady && phase === RegionSelection.Phase.Select ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: {
+        if (!root.screenshotReady || root.phase !== RegionSelection.Phase.Select)
+            return WlrKeyboardFocus.None;
+        // Request keyboard focus immediately, even over a fullscreen app.
+        return root.hyprlandMonitor === Hyprland.focusedMonitor ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand;
+    }
     exclusionMode: ExclusionMode.Ignore
     anchors {
         left: true
@@ -406,11 +411,9 @@ PanelWindow {
         Keys.onPressed: (event) => { // Esc to close, Tab to switch capture mode
             if (event.key === Qt.Key_Escape) {
                 root.dismissAndRestoreCursor();
-            } else if (event.key === Qt.Key_Tab) {
-                root.cycleCaptureMode(1);
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Backtab) {
-                root.cycleCaptureMode(-1);
+            } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                const backwards = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier);
+                root.cycleCaptureMode(backwards ? -1 : 1);
                 event.accepted = true;
             } else if (root.fullscreen && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
                 root.snip();
