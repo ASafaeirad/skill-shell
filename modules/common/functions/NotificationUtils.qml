@@ -16,6 +16,7 @@ Singleton {
         const keywordsToTypes = {
             "reboot": 'restart_alt',
             "record": 'screen_record',
+            "low battery": 'battery_alert',
             "battery": 'power',
             "power": 'power',
             "screenshot": 'screenshot_monitor',
@@ -80,6 +81,30 @@ Singleton {
 
         // Older dates
         return Qt.formatDateTime(messageTime, "MMMM dd");
+    }
+
+    /**
+     * The day a notification is listed under: "Today", "Yesterday" or "21 December".
+     */
+    function dayLabel(timestamp, now) {
+        const date = new Date(timestamp);
+        if (date.toDateString() === now.toDateString())
+            return "Today";
+        const yesterday = new Date(now);
+        yesterday.setDate(now.getDate() - 1);
+        if (date.toDateString() === yesterday.toDateString())
+            return "Yesterday";
+        return Qt.formatDateTime(date, date.getFullYear() === now.getFullYear() ? "d MMMM" : "d MMMM yyyy");
+    }
+
+    /**
+     * "Now", "38 min ago" or "2 h ago".
+     */
+    function relativeTime(timestamp, now) {
+        const minutes = Math.floor((now.getTime() - timestamp) / 60000);
+        if (minutes < 1)
+            return "Now";
+        return minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`;
     }
 
     function processNotificationBody(body, appName) {

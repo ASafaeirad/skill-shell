@@ -8,8 +8,8 @@ import qs.modules.common.widgets
 
 QuickToggleModel {
     name: "Bluetooth"
-    statusText: BluetoothStatus.firstActiveDevice?.name ?? "Not connected"
-    tooltipText: "%1 | Right-click to configure".arg(
+    statusText: !BluetoothStatus.available ? "Unavailable" : !BluetoothStatus.enabled ? "Off" : BluetoothStatus.firstActiveDevice?.name ?? "Not connected"
+    tooltipText: "%1".arg(
         (BluetoothStatus.firstActiveDevice?.name ?? "Bluetooth")
         + (BluetoothStatus.activeDeviceCount > 1 ? ` +${BluetoothStatus.activeDeviceCount - 1}` : "")
     )

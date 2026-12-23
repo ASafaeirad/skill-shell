@@ -57,6 +57,7 @@ When a design needs something the catalog doesn't have, add it to the catalog fi
 | `Download v2.dc.html` | Media grabber (yt-dlp) — **current** | empty, fetching, ready, downloading, done, error |
 | `Download.dc.html` | Media grabber, version one — superseded | idle, fetching, ready, downloading, done, error |
 | `Process Explorer.dc.html` | Process Explorer (`modules/widgets/processExplorer/`) | one screen; signal dialog and toast are `sc-if` blocks |
+| `Control Panel.dc.html` | Control panel (`modules/widgets/sidebarRight/`) | main view, plus Internet, Bluetooth and Night light pages |
 | `Fans Panel.dc.html` | Fan settings page | one screen; props flip auto power management, differing fans and the live marker |
 
 ### Gmail widget — which state belongs to which ticket
@@ -159,6 +160,26 @@ Where the design uses placeholder content or a browser affordance, the page does
    would let the line straight through.
 9. The 30px sensor value has no counterpart in `Appearance.font.pixelSize`; the page uses
    `hugeass`, the largest there is.
+
+### Control panel
+
+Implemented as `modules/widgets/sidebarRight/`. Only the default `page` mode of the `controls`
+prop is current; its `pane`, `active` and `grid` modes are earlier variants kept by the document.
+`startOpen` picks the page (`net`, `bt`, `night`) and `startAsk` a network asking for a password.
+
+Where the design uses placeholder content or leaves a state out, the panel does otherwise:
+
+1. **Internet** switches all of NetworkManager (`nmcli networking`), so it also drops a wired
+   connection, as the design's off state shows.
+2. A network with a saved profile connects on click and asks for a password only if that fails.
+3. The Bluetooth page lists paired and found devices when there are any. The design draws only
+   the empty states.
+4. While the schedule has night light on, the tile is lit, and a click switches it off.
+5. **Edit tiles** has no drawn state: a click removes a tile, the wheel moves it, and unused
+   tiles are chips below. The order is `sidebar.quickToggles.tiles`.
+6. An open notification card shows the real older notifications, with links and actions.
+7. The calendar and timer are not in the design, so the panel no longer shows them.
+   Their widgets remain in `calendar/` and `pomodoro/`.
 
 ## Upstream
 

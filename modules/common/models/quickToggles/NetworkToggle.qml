@@ -7,12 +7,12 @@ import qs.services
 
 QuickToggleModel {
     name: "Internet"
-    statusText: Network.networkName
-    tooltipText: "%1 | Right-click to configure".arg(Network.networkName)
-    icon: Network.materialSymbol
-    toggled: Network.wifiStatus !== "disabled"
+    statusText: !Network.networkingEnabled ? "Off" : Network.ethernet ? Network.ethernetName : Network.active?.ssid ?? "Not connected"
+    tooltipText: "Turn all connections on or off"
+    icon: Network.networkingEnabled ? Network.materialSymbol : "lan"
+    toggled: Network.networkingEnabled
     mainAction: () => {
-        return Network.toggleWifi();
+        Network.setNetworkingEnabled(!Network.networkingEnabled);
     }
     hasMenu: true
     altAction: () => {

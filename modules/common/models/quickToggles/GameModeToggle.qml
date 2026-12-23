@@ -9,7 +9,7 @@ QuickToggleModel {
 
     name: "Game mode"
     toggled: !confOpt.value
-    icon: "gamepad"
+    icon: "stadia_controller"
     mainAction: () => {
         if (devicesProc.running)
             return;

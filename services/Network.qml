@@ -16,6 +16,11 @@ Singleton {
 
     property bool wifi: true
     property bool ethernet: false
+    // The switch above every interface (`nmcli networking`), not only the Wi-Fi radio.
+    property bool networkingEnabled: true
+    property string ethernetName: ""
+    // Names of stored Wi-Fi profiles. nmcli names a profile after its SSID.
+    property list<string> savedWifiNames: []
 
     property bool wifiEnabled: false
     property bool wifiScanning: false
@@ -63,6 +68,14 @@ Singleton {
         enableWifi(!wifiEnabled);
     }
 
+    function setNetworkingEnabled(enabled: bool): void {
+        networkingProc.exec(["nmcli", "networking", enabled ? "on" : "off"]);
+    }
+
+    function isSaved(accessPoint: WifiAccessPoint): bool {
+        return root.savedWifiNames.includes(accessPoint?.ssid ?? "");
+    }
+
     function rescanWifi(): void {
         wifiScanning = true;
         rescanProcess.running = true;
@@ -70,9 +83,14 @@ Singleton {
 
     function connectToWifiNetwork(accessPoint: WifiAccessPoint): void {
         accessPoint.askingPassword = false;
+        accessPoint.connectFailed = false;
         root.wifiConnectTarget = accessPoint;
         // We use this instead of `nmcli connection up SSID` because this also creates a connection profile
-        connectProc.exec(["nmcli", "dev", "wifi", "connect", accessPoint.ssid])
+        connectProc.exec({
+            // Set in full, so a password from an earlier attempt doesn't linger in it.
+            "environment": { "LANG": "C", "LC_ALL": "C" },
+            "command": ["nmcli", "dev", "wifi", "connect", accessPoint.ssid]
+        })
 
     }
 
@@ -87,17 +105,61 @@ Singleton {
     function changePassword(network: WifiAccessPoint, password: string, username = ""): void {
         // TODO: enterprise wifi with username
         network.askingPassword = false;
+        network.connectFailed = false;
+        root.wifiConnectTarget = network;
+        const environment = {
+            "PASSWORD": password,
+            "SSID": network.ssid,
+            "LANG": "C",
+            "LC_ALL": "C"
+        };
+        if (!root.isSaved(network)) {
+            // No profile to modify yet: connecting creates it.
+            connectProc.exec({
+                "environment": environment,
+                "command": ["bash", "-c", 'nmcli dev wifi connect "$SSID" password "$PASSWORD"']
+            });
+            return;
+        }
         changePasswordProc.exec({
-            "environment": {
-                "PASSWORD": password,
-                "SSID": network.ssid
-            },
+            "environment": environment,
             "command": ["bash", "-c", 'nmcli connection modify "$SSID" wifi-sec.psk "$PASSWORD"']
         })
     }
 
     Process {
         id: enableWifiProc
+    }
+
+    Process {
+        id: networkingProc
+        onExited: root.update()
+    }
+
+    Process {
+        id: networkingStatusProc
+        command: ["nmcli", "networking"]
+        running: true
+        environment: ({
+            LANG: "C",
+            LC_ALL: "C"
+        })
+        stdout: StdioCollector {
+            onStreamFinished: root.networkingEnabled = text.trim() !== "disabled"
+        }
+    }
+
+    Process {
+        id: savedWifiProc
+        command: ["nmcli", "-g", "TYPE,NAME", "connection", "show"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const prefix = "802-11-wireless:";
+                root.savedWifiNames = text.split("\n").filter(line => line.startsWith(prefix))
+                    .map(line => line.slice(prefix.length).replace(/\\(.)/g, "$1"));
+            }
+        }
     }
 
     Process {
@@ -115,14 +177,21 @@ Singleton {
         stderr: SplitParser {
             onRead: line => {
                 // print("err:", line)
-                if (line.includes("Secrets were required")) {
+                if (line.includes("Secrets were required") && root.wifiConnectTarget) {
                     root.wifiConnectTarget.askingPassword = true
                 }
             }
         }
         onExited: (exitCode, exitStatus) => {
-            root.wifiConnectTarget.askingPassword = (exitCode !== 0)
+            const target = root.wifiConnectTarget;
+            if (target) {
+                target.connectFailed = exitCode !== 0;
+                target.askingPassword = exitCode !== 0 && target.isSecure;
+            }
             root.wifiConnectTarget = null
+            // A failed attempt can still leave a profile behind.
+            savedWifiProc.running = true
+            getNetworks.running = true
         }
     }
 
@@ -136,8 +205,8 @@ Singleton {
     Process {
         id: changePasswordProc
         onExited: { // Re-attempt connection after changing password
-            connectProc.running = false
-            connectProc.running = true
+            if (root.wifiConnectTarget)
+                root.connectToWifiNetwork(root.wifiConnectTarget);
         }
     }
 
@@ -150,6 +219,8 @@ Singleton {
                 getNetworks.running = true;
             }
         }
+        // A scan that finds nothing, or fails, prints no line.
+        onExited: root.wifiScanning = false
     }
 
     // Status update
@@ -158,6 +229,8 @@ Singleton {
         wifiStatusProcess.running = true
         updateNetworkName.running = true;
         updateNetworkStrength.running = true;
+        networkingStatusProc.running = true;
+        savedWifiProc.running = true;
     }
 
     Process {
@@ -172,7 +245,11 @@ Singleton {
     Process {
         id: updateConnectionType
         property string buffer
-        command: ["sh", "-c", "nmcli -t -f TYPE,STATE d status && nmcli -t -f CONNECTIVITY g"]
+        environment: ({
+            LANG: "C",
+            LC_ALL: "C"
+        })
+        command: ["sh", "-c", "nmcli -t -f TYPE,STATE,CONNECTION d status && nmcli -t -f CONNECTIVITY g"]
         running: true
         function startCheck() {
             buffer = "";
@@ -187,16 +264,19 @@ Singleton {
             const lines = updateConnectionType.buffer.trim().split('\n');
             const connectivity = lines.pop() // none, limited, full
             let hasEthernet = false;
+            let ethernetName = "";
             let hasWifi = false;
             let wifiStatus = "disconnected";
             lines.forEach(line => {
-                if (line.includes("ethernet") && line.includes("connected"))
+                const [type, state, ...name] = line.split(":");
+                if (type === "ethernet" && state.startsWith("connected")) {
                     hasEthernet = true;
-                else if (line.includes("wifi:")) {
-                    if (line.includes("disconnected")) {
+                    ethernetName = ethernetName || name.join(":").replace(/\\(.)/g, "$1");
+                } else if (type === "wifi") {
+                    if (state.includes("disconnected")) {
                         wifiStatus = "disconnected"
                     }
-                    else if (line.includes("connected")) {
+                    else if (state.includes("connected")) {
                         hasWifi = true;
                         wifiStatus = "connected"
 
@@ -205,16 +285,17 @@ Singleton {
                             wifiStatus = "limited"
                         }
                     }
-                    else if (line.includes("connecting")) {
+                    else if (state.includes("connecting")) {
                         wifiStatus = "connecting"
                     }
-                    else if (line.includes("unavailable")) {
+                    else if (state.includes("unavailable")) {
                         wifiStatus = "disabled"
                     }
                 }
             });
             root.wifiStatus = wifiStatus;
             root.ethernet = hasEthernet;
+            root.ethernetName = ethernetName;
             root.wifi = hasWifi;
         }
     }

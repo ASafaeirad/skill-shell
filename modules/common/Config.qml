@@ -195,6 +195,7 @@ Singleton {
                 // what each mode means; this only records which one is selected.
                 //   auto        - follow the power source
                 //   performance - pin performance + 240Hz on both sources
+                //   balanced    - pin balanced on both sources (refresh follows the source)
                 //   powersaver  - pin power-saver on both sources (refresh follows the source)
                 property string powerMode: "auto"
             }
@@ -317,24 +318,13 @@ Singleton {
                 }
 
                 property JsonObject quickToggles: JsonObject {
-                    property string style: "android" // Options: classic, android
-                    property JsonObject android: JsonObject {
-                        property int columns: 5
-                        property list<var> toggles: [
-                            { "size": 2, "type": "network" },
-                            { "size": 2, "type": "bluetooth"  },
-                            { "size": 1, "type": "idleInhibitor" },
-                            { "size": 1, "type": "mic" },
-                            { "size": 1, "type": "camera" },
-                            { "size": 2, "type": "audio" },
-                            { "size": 2, "type": "nightLight" }
-                        ]
-                    }
+                    // Tile types in order, two to a row. The catalog is QuickTile.qml's modelMap.
+                    property list<string> tiles: ["network", "bluetooth", "nightLight", "idleInhibitor", "camera", "gameMode"]
                 }
 
                 property JsonObject quickSliders: JsonObject {
-                    property bool enable: false
-                    property bool showMic: false
+                    property bool enable: true
+                    property bool showMic: true
                     property bool showVolume: true
                     property bool showBrightness: true
                 }

@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.modules.common
+import qs.modules.common.functions
 import Quickshell.Services.UPower
 
 /**
@@ -135,7 +136,7 @@ Singleton {
             // means, the same way `fan` owns what a curve does -- and it has to be invoked
             // rather than gone through services/PowerProfile.qml, because the settings app is
             // a second process and would get an instance of that service of its own.
-            writeProc.exec(["power", "mode", root.powerMode]);
+            writeProc.exec(PowerModes.command(root.powerMode));
             return;
         }
         const command = root.modeCommands[mode];

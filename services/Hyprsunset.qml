@@ -146,6 +146,21 @@ Singleton {
         }
     }
 
+    // The user's choice, as opposed to temperatureActive, which is what the screen shows now.
+    readonly property string mode: root.automatic ? "auto" : root.temperatureActive ? "on" : "off"
+
+    function setMode(mode: string): void {
+        // Also drops an override made by toggleTemperature() while the schedule was on.
+        root.manualActive = undefined;
+        Config.options.light.night.automatic = mode === "auto";
+        if (mode === "auto")
+            root.ensureState();
+        else if (mode === "on")
+            root.enableTemperature();
+        else
+            root.disableTemperature();
+    }
+
     function toggleTemperature(active = undefined) {
         if (root.manualActive === undefined) {
             root.manualActive = root.temperatureActive;

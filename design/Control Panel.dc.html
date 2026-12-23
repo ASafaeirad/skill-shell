@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Control panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+:root{--qs-m3background:#161312;--qs-colLayer0:#181514ee;--qs-colLayer0Border:#2c2927f5;--qs-colLayer1:#5451501a;--qs-colLayer2:#4643421a;--qs-colLayer3:#9083821a;--qs-colLayer3Base:#2d2928;--qs-colLayer4Base:#383433;--qs-colOnSurface:#e9e1de;--qs-colOnLayer1:#ccc5c3;--qs-colSubtext:#968f8d;--qs-colOutlineVariant:#4a4644;--qs-colOutline:#968f8d}
+:root{--qs-colPrimary:#dfc0b4;--qs-colOnPrimary:#3f2c24;--qs-colPrimaryContainer:#584239;--qs-colOnPrimaryContainer:#fddccf;--qs-colSecondaryContainer:#53433e;--qs-colOnSecondaryContainer:#f5ded6;--qs-colTertiaryContainer:#5d4034;--qs-colOnTertiaryContainer:#ffdbcd;--qs-colErrorContainer:#93000a;--qs-colOnErrorContainer:#ffdad6;--qs-elevation:0 1px 9px 1px #0000004d}
+body{margin:0;background:var(--qs-m3background)}
+a{color:var(--qs-colPrimary)}a:hover{color:var(--qs-colOnPrimaryContainer)}
+button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cursor:pointer;text-align:left}
+.mono{font-family:"JetBrains Mono NF","JetBrains Mono",ui-monospace,monospace;font-weight:400;font-variant-numeric:tabular-nums}
+.ib{width:40px;height:40px;border-radius:9999px;display:flex;align-items:center;justify-content:center;flex:none}
+.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st:hover{box-shadow:inset 0 0 0 99px #e9e1de14}
+.st:active{box-shadow:inset 0 0 0 99px #e9e1de1a}
+input::placeholder{color:var(--qs-colSubtext);opacity:1}
+button:focus-visible,input:focus-visible{outline:2px solid var(--qs-colPrimary);outline-offset:2px}
+.rng{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.rng:focus-visible + .trk{outline:2px solid var(--qs-colPrimary);outline-offset:4px}
+.scroll{scrollbar-width:thin;scrollbar-color:var(--qs-colOutlineVariant) transparent}
+@keyframes pg{from{transform:translateX(24px);opacity:.4}}
+@media (prefers-reduced-motion:no-preference){.page{animation:pg .4s cubic-bezier(.38,1.21,.22,1)}.st{transition:background-color .2s cubic-bezier(.34,.8,.34,1)}}
+</style>
+</helmet>
+<div style="width: 480px; height: 1040px; box-sizing: border-box; padding: 10px; background: var(--qs-m3background); color: var(--qs-colOnSurface); font-family: 'Google Sans Flex', 'Space Grotesk', system-ui, sans-serif; font-weight: 450; font-size: 13px; line-height: 18px">
+<main style="position: relative; height: 100%; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 8px; background: var(--qs-colLayer0); border: 1px solid var(--qs-colLayer0Border); border-radius: 18px; box-shadow: var(--qs-elevation)">
+
+<header style="display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px">
+<div style="flex: 1; min-width: 0">
+<h1 style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 550">Wednesday, 23 December</h1>
+<div style="font-size: 12px; line-height: 16px; color: var(--qs-colSubtext)">On battery for 38 min</div>
+</div>
+<div style="display: flex; gap: 6px">
+<button class="ib st" aria-label="More panel actions" aria-expanded="{{menuOpen}}" onClick="{{toggleMenu}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M479.86-160Q460-160 446-174.14t-14-34Q432-228 446.14-242t34-14Q500-256 514-241.86t14 34Q528-188 513.86-174t-34 14Zm0-272Q460-432 446-446.14t-14-34Q432-500 446.14-514t34-14Q500-528 514-513.86t14 34Q528-460 513.86-446t-34 14Zm0-272Q460-704 446-718.14t-14-34Q432-772 446.14-786t34-14Q500-800 514-785.86t14 34Q528-732 513.86-718t-34 14Z"></path></svg></button>
+<button class="ib st" aria-label="Settings"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M421-80q-14 0-25-9t-13-23l-15-94q-19-7-40-19t-37-25l-86 40q-14 6-28 1.5T155-226L97-330q-8-13-4.5-27t15.5-23l80-59q-2-9-2.5-20.5T185-480q0-9 .5-20.5T188-521l-80-59q-12-9-15.5-23t4.5-27l58-104q8-13 22-17.5t28 1.5l86 40q16-13 37-25t40-18l15-95q2-14 13-23t25-9h118q14 0 25 9t13 23l15 94q19 7 40.5 18.5T669-710l86-40q14-6 27.5-1.5T804-734l59 104q8 13 4.5 27.5T852-580l-80 57q2 10 2.5 21.5t.5 21.5q0 10-.5 21t-2.5 21l80 58q12 8 15.5 22.5T863-330l-58 104q-8 13-22 17.5t-28-1.5l-86-40q-16 13-36.5 25.5T592-206l-15 94q-2 14-13 23t-25 9H421Zm15-60h88l14-112q33-8 62.5-25t53.5-41l106 46 40-72-94-69q4-17 6.5-33.5T715-480q0-17-2-33.5t-7-33.5l94-69-40-72-106 46q-23-26-52-43.5T538-708l-14-112h-88l-14 112q-34 7-63.5 24T306-642l-106-46-40 72 94 69q-4 17-6.5 33.5T245-480q0 17 2.5 33.5T254-413l-94 69 40 72 106-46q24 24 53.5 41t62.5 25l14 112Zm44-210q54 0 92-38t38-92q0-54-38-92t-92-38q-54 0-92 38t-38 92q0 54 38 92t92 38Zm0-130Z"></path></svg></button>
+<button class="ib st" aria-label="Power options" style="margin-left: 6px; background: var(--qs-colSecondaryContainer); color: var(--qs-colOnSecondaryContainer)"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-75 26-142t72-120q9-11 21-10.5t20 8.5q8 8 10.5 20t-8.5 24q-38 45-59.5 101T140-480q0 141 99.5 240.5T480-140q142 0 241-99.5T820-480q0-63-21-119t-59-101q-11-12-9-24t10-20q8-8 20-8.5t21 10.5q46 53 72 120t26 142q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Zm-21.5-368.5Q450-457 450-470v-380q0-13 8.5-21.5T480-880q13 0 21.5 8.5T510-850v380q0 13-8.5 21.5T480-440q-13 0-21.5-8.5Z"></path></svg></button>
+</div>
+</header>
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 60px; right: 102px; z-index: 5; width: 200px; padding: 8px 0; background: var(--qs-colLayer3Base); border-radius: 12px; box-shadow: var(--qs-elevation)">
+<button class="st" onClick="{{toggleMenu}}" style="width: 100%; height: 48px; padding: 0 12px; display: flex; align-items: center; gap: 12px"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M180-180h44l472-471-44-44-472 471v44Zm-30 60q-13 0-21.5-8.5T120-150v-73q0-12 5-23.5t13-19.5l557-556q8-8 19-12.5t23-4.5q11 0 22 4.5t20 12.5l44 44q9 9 13 20t4 22q0 11-4.5 22.5T823-694L266-138q-8 8-19.5 13t-23.5 5h-73Zm629-617-41-41 41 41Zm-105 64-22-22 44 44-22-22Z"></path></svg>Edit tiles</button>
+<button class="st" onClick="{{toggleMenu}}" style="width: 100%; height: 48px; padding: 0 12px; display: flex; align-items: center; gap: 12px"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M480-160q-133 0-226.5-93.5T160-480q0-133 93.5-226.5T480-800q85 0 149 34.5T740-671v-99q0-13 8.5-21.5T770-800q13 0 21.5 8.5T800-770v194q0 13-8.5 21.5T770-546H576q-13 0-21.5-8.5T546-576q0-13 8.5-21.5T576-606h138q-38-60-97-97t-137-37q-109 0-184.5 75.5T220-480q0 109 75.5 184.5T480-220q75 0 140-39.5T717-366q5-11 16.5-16.5t22.5-.5q12 5 16 16.5t-1 23.5q-39 84-117.5 133.5T480-160Z"></path></svg>Reload shell</button>
+</div>
+</sc-if>
+
+<section aria-label="Levels" style="padding: 8px 12px 8px 8px; display: flex; flex-direction: column; gap: 6px; background: var(--qs-colLayer1); border-radius: 17px">
+<sc-for list="{{sliders}}" as="s" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 8px; height: 44px">
+<sc-if value="{{s.canMute}}" hint-placeholder-val="{{ true }}">
+<button class="ib st" aria-label="{{s.muteLabel}}" aria-pressed="{{s.muted}}" onClick="{{s.mute}}" style="background: {{s.iconBg}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{s.icon}}"></path></svg></button>
+</sc-if>
+<sc-if value="{{s.plain}}" hint-placeholder-val="{{ false }}">
+<span class="ib"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{s.icon}}"></path></svg></span>
+</sc-if>
+<div style="position: relative; flex: 1; height: 44px; display: flex; align-items: center">
+<input class="rng" type="range" min="0" max="100" aria-label="{{s.label}}" aria-valuetext="{{s.text}}" value="{{s.value}}" onChange="{{s.set}}">
+<div class="trk" aria-hidden="true" style="position: relative; width: 100%; height: 30px; border-radius: 12px">
+<div style="position: absolute; left: 0; top: 0; bottom: 0; width: calc({{s.pct}} - 6px); background: {{s.fill}}; border-radius: 12px 2px 2px 12px"></div>
+<div style="position: absolute; right: 0; top: 0; bottom: 0; left: calc({{s.pct}} + 6px); background: {{s.track}}; border-radius: 2px 12px 12px 2px"></div>
+<div style="position: absolute; top: -5px; bottom: -5px; left: calc({{s.pct}} - 2px); width: 4px; border-radius: 9999px; background: {{s.fill}}"></div>
+<sc-if value="{{s.plain}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; bottom: 0; left: 30%; width: 2px; background: var(--qs-m3background)"></div>
+</sc-if>
+</div>
+</div>
+<span class="mono" style="width: 48px; text-align: right; font-size: 12px; color: var(--qs-colOnLayer1)">{{s.text}}</span>
+</div>
+</sc-for>
+</section>
+
+<sc-if value="{{showGrid}}" hint-placeholder-val="{{ true }}">
+<section aria-label="Quick settings" style="padding: 8px; display: flex; flex-direction: column; gap: 8px; background: var(--qs-colLayer1); border-radius: 17px">
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{row.tiles}}" as="t" hint-placeholder-count="2">
+<div style="display: flex; height: 56px; border-radius: 17px; overflow: hidden; background: {{t.bg}}; color: {{t.fg}}">
+<sc-if value="{{t.paged}}" hint-placeholder-val="{{ true }}">
+<button class="st" aria-label="{{t.label}}" aria-pressed="{{t.on}}" onClick="{{t.toggle}}" style="width: 44px; height: 44px; margin: 6px 0 6px 6px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: {{t.iconBg}}; color: {{t.iconFg}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{t.icon}}"></path></svg></button>
+<button class="st" aria-label="{{t.moreLabel}}" onClick="{{t.more}}" style="flex: 1; min-width: 0; margin-left: 2px; padding: 0 6px; display: flex; align-items: center; gap: 4px; border-radius: 12px 17px 17px 12px"><span style="min-width: 0; flex: 1"><span class="cut" style="display: block; font-weight: 550">{{t.label}}</span><span class="cut" style="display: block; font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{t.state}}</span></span><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M530-481 353-658q-9-9-8.5-21t9.5-21q9-9 21.5-9t21.5 9l198 198q5 5 7 10t2 11q0 6-2 11t-7 10L396-261q-9 9-21 8.5t-21-9.5q-9-9-9-21.5t9-21.5l176-176Z"></path></svg></button>
+</sc-if>
+<sc-if value="{{t.whole}}" hint-placeholder-val="{{ false }}">
+<button class="st" aria-pressed="{{t.on}}" onClick="{{t.toggle}}" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding-left: 6px; border-radius: 17px">
+<span style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: {{t.iconBg}}; color: {{t.iconFg}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{t.icon}}"></path></svg></span>
+<span style="min-width: 0; flex: 1"><span class="cut" style="display: block; font-weight: 550">{{t.label}}</span><span class="cut" style="display: block; font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{t.state}}</span></span>
+</button>
+<sc-if value="{{t.hasMore}}" hint-placeholder-val="{{ true }}">
+<button class="st" aria-label="{{t.moreLabel}}" aria-expanded="{{t.open}}" onClick="{{t.more}}" style="width: 32px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 12px"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{t.chev}}"></path></svg></button>
+</sc-if>
+</sc-if>
+
+</div>
+</sc-for>
+</div>
+<sc-if value="{{row.net}}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Internet options" style="padding: 8px; background: var(--qs-colLayer2); border: 1px solid var(--qs-colOutlineVariant); border-radius: 17px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 6px; padding-left: 12px"><h3 style="flex: 1; margin: 0; font-size: 13px; font-weight: 550">Wi-Fi networks</h3>
+<button class="ib st" aria-label="Scan again"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M480-160q-133 0-226.5-93.5T160-480q0-133 93.5-226.5T480-800q85 0 149 34.5T740-671v-99q0-13 8.5-21.5T770-800q13 0 21.5 8.5T800-770v194q0 13-8.5 21.5T770-546H576q-13 0-21.5-8.5T546-576q0-13 8.5-21.5T576-606h138q-38-60-97-97t-137-37q-109 0-184.5 75.5T220-480q0 109 75.5 184.5T480-220q75 0 140-39.5T717-366q5-11 16.5-16.5t22.5-.5q12 5 16 16.5t-1 23.5q-39 84-117.5 133.5T480-160Z"></path></svg></button></div>
+<div class="scroll" style="max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{networks}}" as="w" hint-placeholder-count="2">
+<div style="flex: none; border-radius: 12px; background: {{w.bg}}">
+<button class="st" aria-expanded="{{w.asking}}" onClick="{{w.pick}}" style="width: 100%; height: 48px; padding: 0 12px; display: flex; align-items: center; gap: 12px; border-radius: 12px"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M417-154q-27-27-27-63t27-63q27-27 63-27t63 27q27 27 27 63t-27 63q-27 27-63 27t-63-27Zm209-378.5Q694-505 757-451q14 12 15 30.5T759-388q-14 14-32 13t-33-13q-53-44-106.5-63T480-470q-54 0-107.5 19T266-388q-15 12-33 13t-32-13q-14-14-13-32.5t15-30.5q63-54 131-81.5T480-560q78 0 146 27.5Zm95.5-219Q835-703 926-622q14 13 15.5 31.5T929-558q-14 14-33.5 13.5T861-558q-83-70-178-111t-203-41q-108 0-203 41T99-558q-15 13-34 13.5T32-558q-14-14-13-32.5T34-622q91-81 204.5-129.5T480-800q128 0 241.5 48.5Z"></path></svg>
+<span style="flex: 1; min-width: 0"><span class="cut" style="display: block">{{w.name}}</span><span class="cut" style="display: block; font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{w.note}}</span></span>
+<sc-if value="{{w.trail}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{w.trail}}"></path></svg></sc-if></button>
+<sc-if value="{{w.asking}}" hint-placeholder-val="{{ false }}">
+<form onSubmit="{{w.connect}}" style="margin: 0; padding: 4px 8px 8px; display: flex; gap: 8px">
+<input type="password" autocomplete="off" aria-label="Password for {{w.name}}" placeholder="Password" style="flex: 1; min-width: 0; height: 40px; box-sizing: border-box; padding: 0 12px; font: inherit; color: var(--qs-colOnSurface); background: transparent; border: 1px solid var(--qs-colOutline); border-radius: 12px">
+<button class="st" type="submit" style="height: 40px; padding: 0 17px; border-radius: 9999px; background: var(--qs-colPrimary); color: var(--qs-colOnPrimary)">Connect</button>
+</form>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<button class="st" style="align-self: flex-start; height: 40px; padding: 0 12px; border-radius: 9999px; color: var(--qs-colPrimary)">Connection details</button>
+</div>
+</sc-if>
+<sc-if value="{{row.night}}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Night light options" style="padding: 8px; background: var(--qs-colLayer2); border: 1px solid var(--qs-colOutlineVariant); border-radius: 17px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; border-radius: 9999px; overflow: hidden">
+<sc-for list="{{nightModes}}" as="p" hint-placeholder-count="3">
+<button class="st" aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="height: 40px; display: flex; align-items: center; justify-content: center; border-radius: {{p.radius}}; background: {{p.bg}}; color: {{p.fg}}; font-size: 12px">{{p.label}}</button>
+</sc-for>
+</div>
+<sc-for list="{{eyeSliders}}" as="s" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; height: 44px">
+<span style="width: 64px; font-size: 12px">{{s.label}}</span>
+<div style="position: relative; flex: 1; height: 44px; display: flex; align-items: center">
+<input class="rng" type="range" min="0" max="100" aria-label="{{s.label}}" aria-valuetext="{{s.text}}" value="{{s.value}}" onChange="{{s.set}}">
+<div class="trk" aria-hidden="true" style="position: relative; width: 100%; height: 16px; border-radius: 9999px">
+<div style="position: absolute; left: 0; top: 0; bottom: 0; width: calc({{s.pct}} - 6px); background: {{s.fill}}; border-radius: 9999px 2px 2px 9999px"></div>
+<div style="position: absolute; right: 0; top: 0; bottom: 0; left: calc({{s.pct}} + 6px); background: {{s.track}}; border-radius: 2px 9999px 9999px 2px"></div>
+<div style="position: absolute; top: -8px; bottom: -8px; left: calc({{s.pct}} - 2px); width: 4px; border-radius: 9999px; background: {{s.fill}}"></div>
+</div>
+</div>
+<span class="mono" style="width: 40px; text-align: right; font-size: 12px; color: var(--qs-colOnLayer1)">{{s.text}}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{row.detail}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 8px 8px 8px 12px; background: var(--qs-colLayer2); border: 1px solid var(--qs-colOutlineVariant); border-radius: 17px">
+<div style="flex: 1; min-width: 0; font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{row.detail.text}}</div>
+<sc-for list="{{row.detail.actions}}" as="a" hint-placeholder-count="1">
+<button class="st" aria-pressed="{{a.on}}" onClick="{{a.go}}" style="height: 40px; padding: 0 14px; border-radius: 9999px; background: {{a.bg}}; color: {{a.fg}}">{{a.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+</sc-for>
+<div style="padding: 4px 0 0; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px"><h2 id="pp" style="margin: 0; font-size: 13px; font-weight: 550">Power profile</h2><span style="font-size: 12px; color: var(--qs-colOnLayer1)">{{profileNow}}</span></div>
+<div role="group" aria-labelledby="pp" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; border-radius: 9999px; overflow: hidden">
+<sc-for list="{{profiles}}" as="p" hint-placeholder-count="4">
+<button class="st" aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="height: 40px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: {{p.radius}}; background: {{p.bg}}; color: {{p.fg}}; font-size: 12px">{{p.label}}</button>
+</sc-for>
+</div>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{showPane}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Quick settings" style="padding: 8px; display: flex; flex-direction: column; gap: 8px; background: var(--qs-colLayer1); border-radius: 17px">
+<div style="background: var(--qs-colLayer2); border: 1px solid var(--qs-colOutlineVariant); border-radius: 17px; overflow: hidden">
+<div role="group" aria-label="Choose what to adjust" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--qs-colOutlineVariant)">
+<sc-for list="{{tabs}}" as="b" hint-placeholder-count="4">
+<button class="st" aria-pressed="{{b.sel}}" onClick="{{b.select}}" style="position: relative; height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; line-height: 16px; color: {{b.tabFg}}">
+<span style="width: 56px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 9999px; background: {{b.iconBg}}; color: {{b.iconFg}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{b.icon}}"></path></svg></span>{{b.label}}
+<span style="position: absolute; left: 24px; right: 24px; bottom: 0; height: 3px; border-radius: 9999px 9999px 0 0; background: {{b.line}}"></span></button>
+</sc-for>
+</div>
+<div class="scroll" style="height: 216px; box-sizing: border-box; padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{paneItems}}" as="t" hint-placeholder-count="1">
+<sc-if value="{{t.isNet}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding-left: 12px"><div style="flex: 1; min-width: 0"><div class="cut" style="font-weight: 550">{{t.label}}</div><div class="cut" style="font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{t.state}}</div></div><button class="ib st" aria-label="Scan again"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M480-160q-133 0-226.5-93.5T160-480q0-133 93.5-226.5T480-800q85 0 149 34.5T740-671v-99q0-13 8.5-21.5T770-800q13 0 21.5 8.5T800-770v194q0 13-8.5 21.5T770-546H576q-13 0-21.5-8.5T546-576q0-13 8.5-21.5T576-606h138q-38-60-97-97t-137-37q-109 0-184.5 75.5T220-480q0 109 75.5 184.5T480-220q75 0 140-39.5T717-366q5-11 16.5-16.5t22.5-.5q12 5 16 16.5t-1 23.5q-39 84-117.5 133.5T480-160Z"></path></svg></button><button class="st" role="switch" aria-checked="{{t.on}}" aria-label="{{t.label}}" onClick="{{t.toggle}}" style="position: relative; width: 52px; height: 32px; flex: none; box-sizing: border-box; border: 2px solid {{t.swLine}}; border-radius: 9999px; background: {{t.swBg}}"><span style="position: absolute; top: {{t.knobTop}}; left: {{t.knobLeft}}; width: {{t.knob}}; height: {{t.knob}}; border-radius: 9999px; background: {{t.knobBg}}"></span></button></div><div style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{networks}}" as="w" hint-placeholder-count="2">
+<div style="flex: none; border-radius: 12px; background: {{w.bg}}">
+<button class="st" aria-expanded="{{w.asking}}" onClick="{{w.pick}}" style="width: 100%; height: 48px; padding: 0 12px; display: flex; align-items: center; gap: 12px; border-radius: 12px"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M417-154q-27-27-27-63t27-63q27-27 63-27t63 27q27 27 27 63t-27 63q-27 27-63 27t-63-27Zm209-378.5Q694-505 757-451q14 12 15 30.5T759-388q-14 14-32 13t-33-13q-53-44-106.5-63T480-470q-54 0-107.5 19T266-388q-15 12-33 13t-32-13q-14-14-13-32.5t15-30.5q63-54 131-81.5T480-560q78 0 146 27.5Zm95.5-219Q835-703 926-622q14 13 15.5 31.5T929-558q-14 14-33.5 13.5T861-558q-83-70-178-111t-203-41q-108 0-203 41T99-558q-15 13-34 13.5T32-558q-14-14-13-32.5T34-622q91-81 204.5-129.5T480-800q128 0 241.5 48.5Z"></path></svg>
+<span style="flex: 1; min-width: 0"><span class="cut" style="display: block">{{w.name}}</span><span class="cut" style="display: block; font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{w.note}}</span></span>
+<sc-if value="{{w.trail}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{w.trail}}"></path></svg></sc-if></button>
+<sc-if value="{{w.asking}}" hint-placeholder-val="{{ false }}">
+<form onSubmit="{{w.connect}}" style="margin: 0; padding: 4px 8px 8px; display: flex; gap: 8px">
+<input type="password" autocomplete="off" aria-label="Password for {{w.name}}" placeholder="Password" style="flex: 1; min-width: 0; height: 40px; box-sizing: border-box; padding: 0 12px; font: inherit; color: var(--qs-colOnSurface); background: transparent; border: 1px solid var(--qs-colOutline); border-radius: 12px">
+<button class="st" type="submit" style="height: 40px; padding: 0 17px; border-radius: 9999px; background: var(--qs-colPrimary); color: var(--qs-colOnPrimary)">Connect</button>
+</form>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<button class="st" style="align-self: flex-start; height: 40px; padding: 0 12px; border-radius: 9999px; color: var(--qs-colPrimary)">Connection details</button>
+</sc-if>
+<sc-if value="{{t.isBt}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding-left: 12px"><div style="flex: 1; min-width: 0"><div class="cut" style="font-weight: 550">{{t.label}}</div><div class="cut" style="font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{t.state}}</div></div><button class="st" role="switch" aria-checked="{{t.on}}" aria-label="{{t.label}}" onClick="{{t.toggle}}" style="position: relative; width: 52px; height: 32px; flex: none; box-sizing: border-box; border: 2px solid {{t.swLine}}; border-radius: 9999px; background: {{t.swBg}}"><span style="position: absolute; top: {{t.knobTop}}; left: {{t.knobLeft}}; width: {{t.knob}}; height: {{t.knob}}; border-radius: 9999px; background: {{t.knobBg}}"></span></button></div><div style="padding: 0 12px; display: flex; flex-direction: column; gap: 12px"><div style="font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{btText}}</div><sc-for list="{{btActions}}" as="a" hint-placeholder-count="1">
+<button class="st" onClick="{{a.go}}" style="align-self: flex-start; height: 40px; padding: 0 17px; border-radius: 9999px; background: var(--qs-colSecondaryContainer); color: var(--qs-colOnSecondaryContainer)">{{a.label}}</button>
+</sc-for></div>
+</sc-if>
+<sc-if value="{{t.isNight}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; border-radius: 9999px; overflow: hidden">
+<sc-for list="{{nightModes}}" as="p" hint-placeholder-count="3">
+<button class="st" aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="height: 40px; display: flex; align-items: center; justify-content: center; border-radius: {{p.radius}}; background: {{p.bg}}; color: {{p.fg}}; font-size: 12px">{{p.label}}</button>
+</sc-for>
+</div>
+<sc-for list="{{eyeSliders}}" as="s" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; height: 44px">
+<span style="width: 64px; font-size: 12px">{{s.label}}</span>
+<div style="position: relative; flex: 1; height: 44px; display: flex; align-items: center">
+<input class="rng" type="range" min="0" max="100" aria-label="{{s.label}}" aria-valuetext="{{s.text}}" value="{{s.value}}" onChange="{{s.set}}">
+<div class="trk" aria-hidden="true" style="position: relative; width: 100%; height: 16px; border-radius: 9999px">
+<div style="position: absolute; left: 0; top: 0; bottom: 0; width: calc({{s.pct}} - 6px); background: {{s.fill}}; border-radius: 9999px 2px 2px 9999px"></div>
+<div style="position: absolute; right: 0; top: 0; bottom: 0; left: calc({{s.pct}} + 6px); background: {{s.track}}; border-radius: 2px 9999px 9999px 2px"></div>
+<div style="position: absolute; top: -8px; bottom: -8px; left: calc({{s.pct}} - 2px); width: 4px; border-radius: 9999px; background: {{s.fill}}"></div>
+</div>
+</div>
+<span class="mono" style="width: 40px; text-align: right; font-size: 12px; color: var(--qs-colOnLayer1)">{{s.text}}</span>
+</div>
+</sc-for>
+
+</sc-if>
+<sc-if value="{{t.isPower}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding-left: 12px"><div style="flex: 1; min-width: 0"><div class="cut" style="font-weight: 550">{{t.label}}</div><div class="cut" style="font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{t.state}}</div></div></div><div role="group" aria-label="Power profile" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; border-radius: 9999px; overflow: hidden">
+<sc-for list="{{profiles}}" as="p" hint-placeholder-count="4">
+<button class="st" aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="height: 40px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: {{p.radius}}; background: {{p.bg}}; color: {{p.fg}}; font-size: 12px">{{p.label}}</button>
+</sc-for>
+</div><div style="padding: 6px 12px; font-size: 12px; line-height: 18px; color: var(--qs-colOnLayer1)">Auto picks power-saver · 60 Hz on battery and balanced · 240 Hz on AC.</div>
+</sc-if>
+</sc-for>
+</div>
+</div>
+<div role="group" aria-label="Switches" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{switches}}" as="t" hint-placeholder-count="3">
+<button class="st" aria-pressed="{{t.on}}" onClick="{{t.toggle}}" style="height: 48px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border-radius: 9999px; background: {{t.pillBg}}; color: {{t.pillFg}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{t.icon}}"></path></svg><span class="cut">{{t.label}}</span></button>
+</sc-for>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{showPage}}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{pageItems}}" as="t" hint-placeholder-count="0">
+<section class="page" aria-label="{{t.label}}" onKeyDown="{{pageKey}}" style="flex: 1; min-height: 0; padding: 8px; display: flex; flex-direction: column; gap: 8px; background: var(--qs-colLayer1); border-radius: 17px">
+<div style="display: flex; align-items: center; gap: 6px; padding-right: 6px">
+<button class="ib st" aria-label="Back to all controls" onClick="{{closePage}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="m274-450 227 227q9 9 9 21t-9 21q-9 9-21 9t-21-9L181-459q-5-5-7-10t-2-11q0-6 2-11t7-10l278-278q9-9 21-9t21 9q9 9 9 21t-9 21L274-510h496q13 0 21.5 8.5T800-480q0 13-8.5 21.5T770-450H274Z"></path></svg></button>
+<h2 style="flex: 1; margin: 0; font-size: 15px; line-height: 20px; font-weight: 550">{{t.label}}</h2><sc-if value="{{t.hasSwitch}}" hint-placeholder-val="{{ true }}"><button class="st" role="switch" aria-checked="{{t.on}}" aria-label="{{t.label}}" onClick="{{t.toggle}}" style="position: relative; width: 52px; height: 32px; flex: none; box-sizing: border-box; border: 2px solid {{t.swLine}}; border-radius: 9999px; background: {{t.swBg}}"><span style="position: absolute; top: {{t.knobTop}}; left: {{t.knobLeft}}; width: {{t.knob}}; height: {{t.knob}}; border-radius: 9999px; background: {{t.knobBg}}"></span></button></sc-if></div>
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{t.isNet}}" hint-placeholder-val="{{ true }}">
+<div style="display: contents">
+<sc-if value="{{netOn}}" hint-placeholder-val="{{ true }}">
+<div style="flex: none; padding: 0 12px; height: 56px; display: flex; align-items: center; gap: 12px; border-radius: 12px; background: {{t.bg}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M120-140v-150q0-24.75 17.63-42.38Q155.25-350 180-350h60v-100q0-24.75 17.63-42.38Q275.25-510 300-510h150v-100h-60q-24.75 0-42.37-17.63Q330-645.25 330-670v-150q0-24.75 17.63-42.38Q365.25-880 390-880h180q24.75 0 42.38 17.62Q630-844.75 630-820v150q0 24.75-17.62 42.37Q594.75-610 570-610h-60v100h150q24.75 0 42.38 17.62Q720-474.75 720-450v100h60q24.75 0 42.38 17.62Q840-314.75 840-290v150q0 24.75-17.62 42.37Q804.75-80 780-80H600q-24.75 0-42.37-17.63Q540-115.25 540-140v-150q0-24.75 17.63-42.38Q575.25-350 600-350h60v-100H300v100h60q24.75 0 42.38 17.62Q420-314.75 420-290v150q0 24.75-17.62 42.37Q384.75-80 360-80H180q-24.75 0-42.37-17.63Q120-115.25 120-140Z"></path></svg><div style="flex: 1; min-width: 0"><div class="cut">Wired connection 1</div><div style="font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{wiredNote}}</div></div></div>
+<div style="display: flex; align-items: center; padding-left: 12px"><h3 style="flex: 1; margin: 0; font-size: 13px; font-weight: 550">Wi-Fi networks</h3><button class="ib st" aria-label="Scan again"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M480-160q-133 0-226.5-93.5T160-480q0-133 93.5-226.5T480-800q85 0 149 34.5T740-671v-99q0-13 8.5-21.5T770-800q13 0 21.5 8.5T800-770v194q0 13-8.5 21.5T770-546H576q-13 0-21.5-8.5T546-576q0-13 8.5-21.5T576-606h138q-38-60-97-97t-137-37q-109 0-184.5 75.5T220-480q0 109 75.5 184.5T480-220q75 0 140-39.5T717-366q5-11 16.5-16.5t22.5-.5q12 5 16 16.5t-1 23.5q-39 84-117.5 133.5T480-160Z"></path></svg></button></div><div style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{networks}}" as="w" hint-placeholder-count="2">
+<div style="flex: none; border-radius: 12px; background: {{w.bg}}">
+<button class="st" aria-expanded="{{w.asking}}" onClick="{{w.pick}}" style="width: 100%; height: 48px; padding: 0 12px; display: flex; align-items: center; gap: 12px; border-radius: 12px"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M417-154q-27-27-27-63t27-63q27-27 63-27t63 27q27 27 27 63t-27 63q-27 27-63 27t-63-27Zm209-378.5Q694-505 757-451q14 12 15 30.5T759-388q-14 14-32 13t-33-13q-53-44-106.5-63T480-470q-54 0-107.5 19T266-388q-15 12-33 13t-32-13q-14-14-13-32.5t15-30.5q63-54 131-81.5T480-560q78 0 146 27.5Zm95.5-219Q835-703 926-622q14 13 15.5 31.5T929-558q-14 14-33.5 13.5T861-558q-83-70-178-111t-203-41q-108 0-203 41T99-558q-15 13-34 13.5T32-558q-14-14-13-32.5T34-622q91-81 204.5-129.5T480-800q128 0 241.5 48.5Z"></path></svg>
+<span style="flex: 1; min-width: 0"><span class="cut" style="display: block">{{w.name}}</span><span class="cut" style="display: block; font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{w.note}}</span></span>
+<sc-if value="{{w.trail}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{w.trail}}"></path></svg></sc-if></button>
+<sc-if value="{{w.asking}}" hint-placeholder-val="{{ false }}">
+<form onSubmit="{{w.connect}}" style="margin: 0; padding: 4px 8px 8px; display: flex; gap: 8px">
+<input type="password" autocomplete="off" aria-label="Password for {{w.name}}" placeholder="Password" style="flex: 1; min-width: 0; height: 40px; box-sizing: border-box; padding: 0 12px; font: inherit; color: var(--qs-colOnSurface); background: transparent; border: 1px solid var(--qs-colOutline); border-radius: 12px">
+<button class="st" type="submit" style="height: 40px; padding: 0 17px; border-radius: 9999px; background: var(--qs-colPrimary); color: var(--qs-colOnPrimary)">Connect</button>
+</form>
+</sc-if>
+</div>
+</sc-for>
+</div>
+
+
+</sc-if>
+<sc-if value="{{netOff}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 23px; text-align: center; color: var(--qs-colOnLayer1)"><svg aria-hidden="true" width="40" height="40" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M120-140v-150q0-24.75 17.63-42.38Q155.25-350 180-350h60v-100q0-24.75 17.63-42.38Q275.25-510 300-510h150v-100h-60q-24.75 0-42.37-17.63Q330-645.25 330-670v-150q0-24.75 17.63-42.38Q365.25-880 390-880h180q24.75 0 42.38 17.62Q630-844.75 630-820v150q0 24.75-17.62 42.37Q594.75-610 570-610h-60v100h150q24.75 0 42.38 17.62Q720-474.75 720-450v100h60q24.75 0 42.38 17.62Q840-314.75 840-290v150q0 24.75-17.62 42.37Q804.75-80 780-80H600q-24.75 0-42.37-17.63Q540-115.25 540-140v-150q0-24.75 17.63-42.38Q575.25-350 600-350h60v-100H300v100h60q24.75 0 42.38 17.62Q420-314.75 420-290v150q0 24.75-17.62 42.37Q384.75-80 360-80H180q-24.75 0-42.37-17.63Q120-115.25 120-140Zm270-530h180v-150H390v150ZM180-140h180v-150H180v150Zm420 0h180v-150H600v150ZM480-670ZM360-290Zm240 0Z"></path></svg><div style="font-size: 15px; line-height: 20px; color: var(--qs-colOnSurface)">Internet is off</div><div style="max-width: 280px">Turn it on to see your connections.</div><button class="st" onClick="{{netTurnOn}}" style="margin-top: 8px; height: 40px; padding: 0 23px; border-radius: 9999px; background: var(--qs-colPrimary); color: var(--qs-colOnPrimary)">Turn on</button></div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{t.isBt}}" hint-placeholder-val="{{ false }}">
+<div style="display: contents">
+<sc-if value="{{btOff}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 23px; text-align: center; color: var(--qs-colOnLayer1)"><svg aria-hidden="true" width="40" height="40" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M450-408 277-235q-9 9-21 9t-21-9q-9-9-9-21t9-21l175-175L77-785q-9-9-9-21t9-21q9-9 21-9t21 9l708 708q9 9 9 21t-9 21q-9 9-21 9t-21-9L624-238 501-115q-5 5-10.5 7t-10.5 2q-11 0-20.5-8t-9.5-22v-272Zm60 198 70-70-70-70v140Zm26-284-42-43 116-115-100-98v229l-60-60v-243q0-14 9.5-22t20.5-8q5 0 10.5 2t10.5 7l172 172q5 5 7 10t2 11q0 6-2 11t-7 10L536-494Z"></path></svg><div style="font-size: 15px; line-height: 20px; color: var(--qs-colOnSurface)">Bluetooth is off</div><div style="max-width: 280px">Turn it on to connect a device.</div><button class="st" onClick="{{btTurnOn}}" style="margin-top: 8px; height: 40px; padding: 0 23px; border-radius: 9999px; background: var(--qs-colPrimary); color: var(--qs-colOnPrimary)">Turn on</button></div>
+</sc-if>
+<sc-if value="{{btIdle}}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 23px; text-align: center; color: var(--qs-colOnLayer1)"><svg aria-hidden="true" width="40" height="40" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M450-136v-272L277-235q-9 9-21 9t-21-9q-9-9-9-21t9-21l203-203-203-203q-9-9-9-21t9-21q9-9 21-9t21 9l173 173v-272q0-14 9.5-22t20.5-8q5 0 10.5 2t10.5 7l172 172q5 5 7 10t2 11q0 6-2 11t-7 10L522-480l151 151q5 5 7 10t2 11q0 6-2 11t-7 10L501-115q-5 5-10.5 7t-10.5 2q-11 0-20.5-8t-9.5-22Zm60-416 100-100-100-98v198Zm0 342 100-98-100-100v198Z"></path></svg><div style="font-size: 15px; line-height: 20px; color: var(--qs-colOnSurface)">No devices connected</div><div style="max-width: 280px">Put your device in pairing mode, then scan for it.</div><button class="st" onClick="{{btScan}}" style="margin-top: 8px; height: 40px; padding: 0 23px; border-radius: 9999px; background: var(--qs-colPrimary); color: var(--qs-colOnPrimary)">Scan for devices</button></div>
+</sc-if>
+<sc-if value="{{btScanning}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 23px; text-align: center; color: var(--qs-colOnLayer1)"><svg aria-hidden="true" width="40" height="40" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M362-408 189-235q-9 9-21 9t-21-9q-9-9-9-21t9-21l203-203-203-203q-9-9-9-21t9-21q9-9 21-9t21 9l173 173v-272q0-14 9.5-22t20.5-8q5 0 10.5 2t10.5 7l172 172q5 5 7 10t2 11q0 6-2 11t-7 10L434-480l151 151q5 5 7 10t2 11q0 6-2 11t-7 10L413-115q-5 5-10.5 7t-10.5 2q-11 0-20.5-8t-9.5-22v-272Zm60-144 100-100-100-98v198Zm0 342 100-98-100-100v198Zm215-206-53-53q-5-5-5-10.5t5-10.5l52-52q10-10 20-7.5t13 15.5q4 14 5.5 27t1.5 27q0 14-2 28t-6 28q-3 13-12.5 15.5T637-416Zm108 107q-6-6-6-14.5t4-16.5q15-33 23-68t8-72q0-36-8-71t-23-67q-5-10-4-19t9-17q10-10 26.5-7.5T802-637q15 33 23.5 73.5T834-480q0 42-9 82t-26 78q-8 18-24.5 20.5T745-309Z"></path></svg><div style="font-size: 15px; line-height: 20px; color: var(--qs-colOnSurface)">Scanning…</div><div style="max-width: 280px">Keep your device close and in pairing mode.</div><button class="st" onClick="{{btScan}}" style="margin-top: 8px; height: 40px; padding: 0 23px; border-radius: 9999px; background: var(--qs-colSecondaryContainer); color: var(--qs-colOnSecondaryContainer)">Stop scanning</button></div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{t.isNight}}" hint-placeholder-val="{{ false }}">
+<h3 style="margin: 0; padding: 6px 12px 0; font-size: 13px; font-weight: 550">Mode</h3>
+<div style="padding: 0 6px"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; border-radius: 9999px; overflow: hidden">
+<sc-for list="{{nightModes}}" as="p" hint-placeholder-count="3">
+<button class="st" aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="height: 40px; display: flex; align-items: center; justify-content: center; border-radius: {{p.radius}}; background: {{p.bg}}; color: {{p.fg}}; font-size: 12px">{{p.label}}</button>
+</sc-for>
+</div>
+</div>
+<p style="margin: 0; padding: 0 12px 8px; font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{nightNote}}</p>
+<h3 style="margin: 0; padding: 6px 12px 0; font-size: 13px; font-weight: 550">Warmth</h3>
+<sc-for list="{{warmOnly}}" as="s" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; height: 44px">
+<span style="width: 64px; font-size: 12px">{{s.label}}</span>
+<div style="position: relative; flex: 1; height: 44px; display: flex; align-items: center">
+<input class="rng" type="range" min="0" max="100" aria-label="{{s.label}}" aria-valuetext="{{s.text}}" value="{{s.value}}" onChange="{{s.set}}">
+<div class="trk" aria-hidden="true" style="position: relative; width: 100%; height: 16px; border-radius: 9999px">
+<div style="position: absolute; left: 0; top: 0; bottom: 0; width: calc({{s.pct}} - 6px); background: {{s.fill}}; border-radius: 9999px 2px 2px 9999px"></div>
+<div style="position: absolute; right: 0; top: 0; bottom: 0; left: calc({{s.pct}} + 6px); background: {{s.track}}; border-radius: 2px 9999px 9999px 2px"></div>
+<div style="position: absolute; top: -8px; bottom: -8px; left: calc({{s.pct}} - 2px); width: 4px; border-radius: 9999px; background: {{s.fill}}"></div>
+</div>
+</div>
+<span class="mono" style="width: 40px; text-align: right; font-size: 12px; color: var(--qs-colOnLayer1)">{{s.text}}</span>
+</div>
+</sc-for>
+<p style="margin: 0; padding: 0 12px 8px; font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">Higher is warmer.</p>
+<h3 style="margin: 0; padding: 6px 12px 0; font-size: 13px; font-weight: 550">Screen</h3>
+<sc-for list="{{gammaOnly}}" as="s" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; height: 44px">
+<span style="width: 64px; font-size: 12px">{{s.label}}</span>
+<div style="position: relative; flex: 1; height: 44px; display: flex; align-items: center">
+<input class="rng" type="range" min="0" max="100" aria-label="{{s.label}}" aria-valuetext="{{s.text}}" value="{{s.value}}" onChange="{{s.set}}">
+<div class="trk" aria-hidden="true" style="position: relative; width: 100%; height: 16px; border-radius: 9999px">
+<div style="position: absolute; left: 0; top: 0; bottom: 0; width: calc({{s.pct}} - 6px); background: {{s.fill}}; border-radius: 9999px 2px 2px 9999px"></div>
+<div style="position: absolute; right: 0; top: 0; bottom: 0; left: calc({{s.pct}} + 6px); background: {{s.track}}; border-radius: 2px 9999px 9999px 2px"></div>
+<div style="position: absolute; top: -8px; bottom: -8px; left: calc({{s.pct}} - 2px); width: 4px; border-radius: 9999px; background: {{s.fill}}"></div>
+</div>
+</div>
+<span class="mono" style="width: 40px; text-align: right; font-size: 12px; color: var(--qs-colOnLayer1)">{{s.text}}</span>
+</div>
+</sc-for>
+<p style="margin: 0; padding: 0 12px 8px; font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">Gamma dims the picture without changing the backlight.</p>
+</sc-if>
+</div>
+<sc-if value="{{t.isNet}}" hint-placeholder-val="{{ true }}">
+<button class="st" style="align-self: flex-start; height: 40px; padding: 0 12px; border-radius: 9999px; color: var(--qs-colPrimary)">Connection details</button>
+</sc-if>
+<sc-if value="{{hasNotifs}}" hint-placeholder-val="{{ true }}">
+<button class="st" onClick="{{closePage}}" style="height: 48px; flex: none; padding: 0 12px; display: flex; align-items: center; gap: 12px; border-radius: 12px; background: var(--qs-colLayer3)"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M190-200q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h50v-304q0-84 49.5-150.5T420-798v-22q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820v22q81 17 130.5 83.5T720-564v304h50q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H190Zm290-302Zm0 422q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80ZM300-260h360v-304q0-75-52.5-127.5T480-744q-75 0-127.5 52.5T300-564v304Z"></path></svg><span style="flex: 1">{{notifCount}}</span><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M480-554 304-378q-9 9-21 8.5t-21-9.5q-9-9-9-21.5t9-21.5l197-197q9-9 21-9t21 9l198 198q9 9 9 21t-9 21q-9 9-21.5 9t-21.5-9L480-554Z"></path></svg></button>
+</sc-if>
+</section>
+</sc-for>
+</sc-if>
+<sc-if value="{{showActive}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Quick settings" style="padding: 8px; display: flex; flex-direction: column; gap: 8px; background: var(--qs-colLayer1); border-radius: 17px">
+<h2 style="margin: 0; padding: 2px 6px 0; font-size: 13px; font-weight: 550">{{onTitle}}</h2>
+<sc-for list="{{onItems}}" as="t" hint-placeholder-count="2">
+<div style="border-radius: 17px; background: var(--qs-colLayer3)">
+<div style="display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 8px 0 6px"><span style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--qs-colPrimary); color: var(--qs-colOnPrimary)"><svg aria-hidden="true" width="24" height="24" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{t.icon}}"></path></svg></span><div style="flex: 1; min-width: 0"><div class="cut" style="font-weight: 550">{{t.label}}</div><div class="cut" style="font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{t.state}}</div></div><sc-if value="{{t.isNet}}" hint-placeholder-val="{{ true }}"><button class="ib st" aria-label="{{t.moreLabel}}" aria-expanded="{{t.open}}" onClick="{{t.more}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{t.chev}}"></path></svg></button></sc-if><button class="st" role="switch" aria-checked="{{t.on}}" aria-label="{{t.label}}" onClick="{{t.toggle}}" style="position: relative; width: 52px; height: 32px; flex: none; box-sizing: border-box; border: 2px solid {{t.swLine}}; border-radius: 9999px; background: {{t.swBg}}"><span style="position: absolute; top: {{t.knobTop}}; left: {{t.knobLeft}}; width: {{t.knob}}; height: {{t.knob}}; border-radius: 9999px; background: {{t.knobBg}}"></span></button></div>
+<sc-if value="{{t.showEye}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 0 4px 6px 0"><sc-for list="{{warmOnly}}" as="s" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; height: 44px">
+<span style="width: 64px; font-size: 12px">{{s.label}}</span>
+<div style="position: relative; flex: 1; height: 44px; display: flex; align-items: center">
+<input class="rng" type="range" min="0" max="100" aria-label="{{s.label}}" aria-valuetext="{{s.text}}" value="{{s.value}}" onChange="{{s.set}}">
+<div class="trk" aria-hidden="true" style="position: relative; width: 100%; height: 16px; border-radius: 9999px">
+<div style="position: absolute; left: 0; top: 0; bottom: 0; width: calc({{s.pct}} - 6px); background: {{s.fill}}; border-radius: 9999px 2px 2px 9999px"></div>
+<div style="position: absolute; right: 0; top: 0; bottom: 0; left: calc({{s.pct}} + 6px); background: {{s.track}}; border-radius: 2px 9999px 9999px 2px"></div>
+<div style="position: absolute; top: -8px; bottom: -8px; left: calc({{s.pct}} - 2px); width: 4px; border-radius: 9999px; background: {{s.fill}}"></div>
+</div>
+</div>
+<span class="mono" style="width: 40px; text-align: right; font-size: 12px; color: var(--qs-colOnLayer1)">{{s.text}}</span>
+</div>
+</sc-for></div>
+</sc-if>
+<sc-if value="{{t.showNets}}" hint-placeholder-val="{{ false }}">
+<div style="margin: 0 6px 6px; padding: 6px 0 0; border-top: 1px solid var(--qs-colOutlineVariant)"><div style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{networks}}" as="w" hint-placeholder-count="2">
+<div style="flex: none; border-radius: 12px; background: {{w.bg}}">
+<button class="st" aria-expanded="{{w.asking}}" onClick="{{w.pick}}" style="width: 100%; height: 48px; padding: 0 12px; display: flex; align-items: center; gap: 12px; border-radius: 12px"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M417-154q-27-27-27-63t27-63q27-27 63-27t63 27q27 27 27 63t-27 63q-27 27-63 27t-63-27Zm209-378.5Q694-505 757-451q14 12 15 30.5T759-388q-14 14-32 13t-33-13q-53-44-106.5-63T480-470q-54 0-107.5 19T266-388q-15 12-33 13t-32-13q-14-14-13-32.5t15-30.5q63-54 131-81.5T480-560q78 0 146 27.5Zm95.5-219Q835-703 926-622q14 13 15.5 31.5T929-558q-14 14-33.5 13.5T861-558q-83-70-178-111t-203-41q-108 0-203 41T99-558q-15 13-34 13.5T32-558q-14-14-13-32.5T34-622q91-81 204.5-129.5T480-800q128 0 241.5 48.5Z"></path></svg>
+<span style="flex: 1; min-width: 0"><span class="cut" style="display: block">{{w.name}}</span><span class="cut" style="display: block; font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{w.note}}</span></span>
+<sc-if value="{{w.trail}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{w.trail}}"></path></svg></sc-if></button>
+<sc-if value="{{w.asking}}" hint-placeholder-val="{{ false }}">
+<form onSubmit="{{w.connect}}" style="margin: 0; padding: 4px 8px 8px; display: flex; gap: 8px">
+<input type="password" autocomplete="off" aria-label="Password for {{w.name}}" placeholder="Password" style="flex: 1; min-width: 0; height: 40px; box-sizing: border-box; padding: 0 12px; font: inherit; color: var(--qs-colOnSurface); background: transparent; border: 1px solid var(--qs-colOutline); border-radius: 12px">
+<button class="st" type="submit" style="height: 40px; padding: 0 17px; border-radius: 9999px; background: var(--qs-colPrimary); color: var(--qs-colOnPrimary)">Connect</button>
+</form>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<button class="st" style="align-self: flex-start; height: 40px; padding: 0 12px; border-radius: 9999px; color: var(--qs-colPrimary)">Connection details</button></div>
+</sc-if>
+<sc-if value="{{t.isBt}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 0 8px 8px 58px; display: flex"><sc-for list="{{btActions}}" as="a" hint-placeholder-count="1">
+<button class="st" onClick="{{a.go}}" style="align-self: flex-start; height: 40px; padding: 0 17px; border-radius: 9999px; background: var(--qs-colSecondaryContainer); color: var(--qs-colOnSecondaryContainer)">{{a.label}}</button>
+</sc-for></div>
+</sc-if>
+</div>
+</sc-for>
+<sc-if value="{{hasOff}}" hint-placeholder-val="{{ true }}">
+<h2 style="margin: 0; padding: 2px 6px 0; font-size: 13px; font-weight: 550">Turn on</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{offItems}}" as="t" hint-placeholder-count="4">
+<button class="st" onClick="{{t.toggle}}" style="height: 40px; padding: 0 14px 0 12px; display: flex; align-items: center; gap: 6px; border: 1px solid var(--qs-colOutlineVariant); border-radius: 9999px; background: var(--qs-colLayer2)"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{t.icon}}"></path></svg>{{t.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+<div style="padding: 4px 0 0; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px"><h2 id="pp" style="margin: 0; font-size: 13px; font-weight: 550">Power profile</h2><span style="font-size: 12px; color: var(--qs-colOnLayer1)">{{profileNow}}</span></div>
+<div role="group" aria-labelledby="pp" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; border-radius: 9999px; overflow: hidden">
+<sc-for list="{{profiles}}" as="p" hint-placeholder-count="4">
+<button class="st" aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="height: 40px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: {{p.radius}}; background: {{p.bg}}; color: {{p.fg}}; font-size: 12px">{{p.label}}</button>
+</sc-for>
+</div>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{showNotifs}}" hint-placeholder-val="{{ true }}">
+<section aria-label="Notifications" style="flex: 1; min-height: 0; padding: 8px; display: flex; flex-direction: column; gap: 6px; background: var(--qs-colLayer1); border-radius: 17px">
+<div style="display: flex; align-items: center; gap: 6px; padding-left: 6px">
+<h2 style="flex: 1; margin: 0; font-size: 15px; line-height: 20px; font-weight: 550">{{notifTitle}}</h2>
+<button class="ib st" aria-label="Silence notifications" aria-pressed="{{silent}}" onClick="{{toggleSilent}}" style="background: {{bellBg}}; color: {{bellFg}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{bellIcon}}"></path></svg></button>
+<sc-if value="{{hasNotifs}}" hint-placeholder-val="{{ true }}">
+<button class="st" onClick="{{clearAll}}" style="height: 40px; padding: 0 12px; border-radius: 9999px; color: var(--qs-colPrimary)">Clear all</button>
+</sc-if>
+</div>
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 2px; flex: none">
+<h3 style="margin: 0; padding: 2px 6px; font-size: 12px; line-height: 16px; font-weight: 450; color: var(--qs-colSubtext)">{{d.name}}</h3>
+<sc-for list="{{d.items}}" as="n" hint-placeholder-count="1">
+<article style="padding: 8px 6px 8px 8px; background: var(--qs-colLayer2); border-radius: 12px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 9999px; background: {{n.bg}}; color: {{n.fg}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{n.icon}}"></path></svg></span>
+<div style="flex: 1; min-width: 0">
+<div class="cut" style="font-weight: 550">{{n.title}}</div>
+<div class="cut" style="font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1)">{{n.body}}</div>
+<div class="cut" style="font-size: 12px; line-height: 16px; color: var(--qs-colSubtext)">{{n.meta}}</div>
+</div>
+<sc-if value="{{n.many}}" hint-placeholder-val="{{ true }}">
+<button class="st" aria-label="{{n.expandLabel}}" aria-expanded="{{n.open}}" onClick="{{n.toggle}}" style="height: 32px; padding: 0 6px 0 12px; display: flex; align-items: center; gap: 2px; border-radius: 9999px; background: var(--qs-colLayer3)"><span class="mono" style="font-size: 12px">{{n.count}}</span><svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="{{n.chev}}"></path></svg></button>
+</sc-if>
+<button class="ib st" aria-label="{{n.dismissLabel}}" onClick="{{n.dismiss}}" style="width: 32px; height: 32px; margin-left: -6px; color: var(--qs-colOnLayer1)"><svg aria-hidden="true" width="17" height="17" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M480-438 270-228q-9 9-21 9t-21-9q-9-9-9-21t9-21l210-210-210-210q-9-9-9-21t9-21q9-9 21-9t21 9l210 210 210-210q9-9 21-9t21 9q9 9 9 21t-9 21L522-480l210 210q9 9 9 21t-9 21q-9 9-21 9t-21-9L480-438Z"></path></svg></button>
+</div>
+<sc-if value="{{n.open}}" hint-placeholder-val="{{ false }}">
+<div style="margin: 8px 6px 0 52px; padding-top: 8px; border-top: 1px solid var(--qs-colOutlineVariant); display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{n.earlier}}" as="e" hint-placeholder-count="1">
+<div style="font-size: 12px; line-height: 16px; color: var(--qs-colOnLayer1); overflow-wrap: anywhere">{{e.text}}</div>
+</sc-for>
+</div>
+</sc-if>
+</article>
+</sc-for>
+</div>
+</sc-for>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--qs-colOnLayer1)">
+<svg aria-hidden="true" width="40" height="40" viewBox="0 -960 960 960" fill="currentColor" style="flex: none; display: block"><path d="M190-200q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h50v-304q0-84 49.5-150.5T420-798v-22q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820v22q81 17 130.5 83.5T720-564v304h50q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H190Zm290-302Zm0 422q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80ZM300-260h360v-304q0-75-52.5-127.5T480-744q-75 0-127.5 52.5T300-564v304Z"></path></svg>
+<div>No notifications</div>
+<button class="st" onClick="{{undo}}" style="height: 40px; padding: 0 17px; border-radius: 9999px; background: var(--qs-colSecondaryContainer); color: var(--qs-colOnSecondaryContainer)">Undo clear</button>
+</div>
+</sc-if>
+</div>
+</section>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"controls":{"editor":"enum","options":["grid","pane","page","active"],"default":"page"},"startOpen":{"editor":"enum","options":["none","net","bt","night"],"default":"none"},"$preview":{"width":480,"height":1040}}'>
+const ICONS = {
+  'bolt': 'm393-165 279-335H492l36-286-253 366h154l-36 255Zm-33-195H217q-18 0-26.5-16t2.5-31l338-488q8-11 20-15t24 1q12 5 19 16t5 24l-39 309h176q19 0 27 17t-4 32L388-66q-8 10-20.5 13T344-55q-11-5-17.5-16T322-95l38-265Zm113-115Z',
+  'lock': 'M220-80q-24.75 0-42.37-17.63Q160-115.25 160-140v-434q0-24.75 17.63-42.38Q195.25-634 220-634h70v-96q0-78.85 55.61-134.42Q401.21-920 480.11-920q78.89 0 134.39 55.58Q670-808.85 670-730v96h70q24.75 0 42.38 17.62Q800-598.75 800-574v434q0 24.75-17.62 42.37Q764.75-80 740-80H220Zm0-60h520v-434H220v434Zm314.5-162.03Q557-324.06 557-355q0-30-22.67-54.5t-54.5-24.5q-31.83 0-54.33 24.5t-22.5 55q0 30.5 22.67 52.5t54.5 22q31.83 0 54.33-22.03ZM350-634h260v-96q0-54.17-37.88-92.08-37.88-37.92-92-37.92T388-822.08q-38 37.91-38 92.08v96ZM220-140v-434 434Z',
+  'check': 'm378-332 363-363q9-9 21.5-9t21.5 9q9 9 9 21.5t-9 21.5L399-267q-9 9-21 9t-21-9L175-449q-9-9-8.5-21.5T176-492q9-9 21.5-9t21.5 9l159 160Z',
+  'light_mode': 'M579-380.76q41-40.77 41-99Q620-538 579.24-579q-40.77-41-99-41Q422-620 381-579.24q-41 40.77-41 99Q340-422 380.76-381q40.77 41 99 41Q538-340 579-380.76ZM338.5-338.5Q280-397 280-480t58.5-141.5Q397-680 480-680t141.5 58.5Q680-563 680-480t-58.5 141.5Q563-280 480-280t-141.5-58.5ZM70-450q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32Q57.25-510 70-510h100q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H70Zm720 0q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h100q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H790ZM458.5-768.63Q450-777.25 450-790v-100q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v100q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Zm0 720Q450-57.25 450-70v-100q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v100q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM240-678l-57-56q-9-9-8.63-21.6.37-12.61 8.53-21.5 8.89-8.9 21.5-8.9 12.6 0 21.6 9l56 57q8 9 8 21t-8 20.5q-8 8.5-20.5 8.5t-21.5-8Zm494 495-56-57q-8-9-8-21.38 0-12.37 8.5-20.62 8.5-9 20.5-9t21 9l57 56q9 9 8.63 21.6-.37 12.61-8.53 21.5-8.89 8.9-21.5 8.9-12.6 0-21.6-9Zm-56-495q-9-9-9-21t9-21l56-57q9-9 21.6-8.63 12.61.37 21.5 8.53 8.9 8.89 8.9 21.5 0 12.6-9 21.6l-57 56q-8 8-20.36 8-12.37 0-21.64-8ZM182.9-182.9q-8.9-8.89-8.9-21.5 0-12.6 9-21.6l57-56q8.8-9 20.9-9 12.1 0 20.71 9 9.39 9 9.39 21t-9 21l-56 57q-9 9-21.6 8.63-12.61-.37-21.5-8.53ZM480-480Z',
+  'wb_twilight': 'M792-670q9 9 9 21t-9 21l-43 43q-9.07 9-21.53 9-12.47 0-21.34-9.05-9.13-9.06-8.63-21.5Q698-619 707-628l43-42q9-8 21-8.5t21 8.5ZM110-170q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32Q97.25-230 110-230h740q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H110Zm391.5-621.38q8.5 8.63 8.5 21.38v60q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-60q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62ZM169-672q9-9 21-9t21 9l44 44q9 9.07 9 21.53 0 12.47-9 21.86-9 8.61-21.5 8.11T212-586l-43-44q-8-9-8.5-21t8.5-21Zm99 292h424q-19-71-77-115.5T480-540q-77 0-135 44.5T268-380Zm-68 60q0-117 81.5-198.5T480-600q117 0 198.5 81.5T760-320H200Zm280-60Z',
+  'volume_up': 'M780-481q0-94-52.5-169T590-759q-12-5-17-16t0-22q5-12 17.5-16.5t25.5.5q101 41 162.5 131T840-481q0 111-61.5 201T616-149q-13 5-25.5.5T573-165q-5-11 0-22t17-16q85-34 137.5-109T780-481ZM280-360H150q-13 0-21.5-8.5T120-390v-180q0-13 8.5-21.5T150-600h130l149-149q14-14 32.5-6.5T480-728v496q0 20-18.5 27.5T429-211L280-360Zm380-120q0 52-26 94t-73 64q-8 4-14.5-1t-6.5-13v-289q0-8 6.5-13t14.5-1q47 22 73 65t26 94ZM420-648 307-540H180v120h127l113 109v-337ZM298-480Z',
+  'volume_off': 'M681-188q-17 12-35.5 22T607-148q-12 5-24.5 0T565-165q-5-11 .5-22t17.5-16q15-5 28.5-12t26.5-17L473-397v165q0 20-18.5 27.5T422-211L273-360H143q-13 0-21.5-8.5T113-390v-180q0-13 8.5-21.5T143-600h126L70-799q-9-9-8.5-21.5T71-842q9-9 21.5-9t21.5 9l721 721q9 9 9 21.5T835-78q-9 9-22 9t-22-9L681-188Zm92-293q0-93-52.5-168.5T583-759q-12-5-17-16t0-22q5-12 17.5-16.5t25.5.5q101 41 162.5 130.5T833-481q0 38-7.5 75T802-334q-8 17-19.5 20.5T760-315q-11-5-16.5-14.5t.5-20.5q15-30 22-63t7-68ZM576-628q38 23 57.5 63.5T653-480v15q0 7-2 15-2 10-11 13t-17-5l-61-61q-5-5-7-10t-2-11v-91q0-9 7.5-13.5t15.5.5Zm-196-57q-5-5-5-11t5-11l42-42q14-14 32.5-6.5T473-728v100q0 10-9.5 13.5T447-618l-67-67Zm33 379v-150l-84-84H173v120h126l114 114Zm-42-192Z',
+  'mic': 'M408-453.92q-29-30.91-29-75.08v-251q0-41.67 29.44-70.83Q437.88-880 479.94-880t71.56 29.17Q581-821.67 581-780v251q0 44.17-29 75.08Q523-423 480-423t-72-30.92ZM480-651Zm-30 501v-106q-96-11-166.5-77.5T202-498q-2-12.85 6.59-21.93 8.6-9.07 21.5-9.07 12.91 0 21.41 9t10.5 22q12 81 74.71 132.5Q399.42-314 479.65-314q81.35 0 143.85-51.5T698-498q2-13 10.68-22 8.67-9 21.5-9 12.82 0 21.32 9.07 8.5 9.08 6.5 21.93-11 97-81 164t-167 78v106q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37Zm59.5-346.5Q521-510 521-529v-251q0-17-11.79-28.5T480-820q-17.42 0-29.21 11.5T439-780v251q0 19 11.5 32.5T480-483q18 0 29.5-13.5Z',
+  'mic_off': 'M658-381q-10-8-11-20t7-22q10.89-16.84 17.89-35.97T682-498q2-13 10.68-22 8.67-9 21.5-9 12.82 0 21.32 9.07 8.5 9.08 6.5 21.93-4 30.21-14 59.1-10 28.9-28 53.9-8 10-19.94 11-11.93 1-22.06-7ZM461-586Zm2.94-294q42.06 0 71.56 29.46T565-779v226q0 15-9.32 22.5t-20.5 7.5q-11.18 0-20.68-7.94T505-554v-225q0-17.42-12-29.21T464-820q-17 0-29 11.79T423-779v83q0 15-9.32 22.5t-20.5 7.5q-11.18 0-20.68-7.68-9.5-7.69-9.5-22.32v-83q0-42.08 29.44-71.54Q421.88-880 463.94-880ZM434-150v-106q-96-11-166.5-77.5T186-498q-2-12.85 6.59-21.93 8.6-9.07 21.5-9.07 12.91 0 21.35 8.91 8.45 8.92 10.56 22.09 12 81 75 132.5T464.15-314q37.85 0 72.96-12.34Q572.22-338.67 601-361l43 43q-31 26-69.01 41.57Q536.97-260.86 494-256v106q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37Zm378 76L55-831q-8-8-8-19t8-19q8-8 19-8t19 8l757 757q8 8 8 19t-8 19q-8 8-19 8t-19-8Z',
+  'lan-fill': 'M120-140v-150q0-24.75 17.63-42.38Q155.25-350 180-350h60v-100q0-24.75 17.63-42.38Q275.25-510 300-510h150v-100h-60q-24.75 0-42.37-17.63Q330-645.25 330-670v-150q0-24.75 17.63-42.38Q365.25-880 390-880h180q24.75 0 42.38 17.62Q630-844.75 630-820v150q0 24.75-17.62 42.37Q594.75-610 570-610h-60v100h150q24.75 0 42.38 17.62Q720-474.75 720-450v100h60q24.75 0 42.38 17.62Q840-314.75 840-290v150q0 24.75-17.62 42.37Q804.75-80 780-80H600q-24.75 0-42.37-17.63Q540-115.25 540-140v-150q0-24.75 17.63-42.38Q575.25-350 600-350h60v-100H300v100h60q24.75 0 42.38 17.62Q420-314.75 420-290v150q0 24.75-17.62 42.37Q384.75-80 360-80H180q-24.75 0-42.37-17.63Q120-115.25 120-140Z',
+  'lan': 'M120-140v-150q0-24.75 17.63-42.38Q155.25-350 180-350h60v-100q0-24.75 17.63-42.38Q275.25-510 300-510h150v-100h-60q-24.75 0-42.37-17.63Q330-645.25 330-670v-150q0-24.75 17.63-42.38Q365.25-880 390-880h180q24.75 0 42.38 17.62Q630-844.75 630-820v150q0 24.75-17.62 42.37Q594.75-610 570-610h-60v100h150q24.75 0 42.38 17.62Q720-474.75 720-450v100h60q24.75 0 42.38 17.62Q840-314.75 840-290v150q0 24.75-17.62 42.37Q804.75-80 780-80H600q-24.75 0-42.37-17.63Q540-115.25 540-140v-150q0-24.75 17.63-42.38Q575.25-350 600-350h60v-100H300v100h60q24.75 0 42.38 17.62Q420-314.75 420-290v150q0 24.75-17.62 42.37Q384.75-80 360-80H180q-24.75 0-42.37-17.63Q120-115.25 120-140Zm270-530h180v-150H390v150ZM180-140h180v-150H180v150Zm420 0h180v-150H600v150ZM480-670ZM360-290Zm240 0Z',
+  'bluetooth-fill': 'M450-136v-272L277-235q-9 9-21 9t-21-9q-9-9-9-21t9-21l203-203-203-203q-9-9-9-21t9-21q9-9 21-9t21 9l173 173v-272q0-14 9.5-22t20.5-8q5 0 10.5 2t10.5 7l172 172q5 5 7 10t2 11q0 6-2 11t-7 10L522-480l151 151q5 5 7 10t2 11q0 6-2 11t-7 10L501-115q-5 5-10.5 7t-10.5 2q-11 0-20.5-8t-9.5-22Zm60-416 100-100-100-98v198Zm0 342 100-98-100-100v198Z',
+  'bluetooth_disabled': 'M450-408 277-235q-9 9-21 9t-21-9q-9-9-9-21t9-21l175-175L77-785q-9-9-9-21t9-21q9-9 21-9t21 9l708 708q9 9 9 21t-9 21q-9 9-21 9t-21-9L624-238 501-115q-5 5-10.5 7t-10.5 2q-11 0-20.5-8t-9.5-22v-272Zm60 198 70-70-70-70v140Zm26-284-42-43 116-115-100-98v229l-60-60v-243q0-14 9.5-22t20.5-8q5 0 10.5 2t10.5 7l172 172q5 5 7 10t2 11q0 6-2 11t-7 10L536-494Z',
+  'nightlight': 'M593-80q-88 0-166.5-31.5t-137.87-86.56q-59.37-55.07-94-129.5Q160-402 160-488t34.5-161q34.5-75 94-130t138-86.5Q505-897 593-897q29.67 0 59.33 5.5Q682-886 711-876q10 3 15.5 11.2 5.5 8.21 5.5 16.8 0 6.12-2.5 11.56T722-826q-74 66-119 152.5T558-488q0 97.92 44 184.96T721-151q5 5 7.5 10.56 2.5 5.56 2.5 11.44 0 8.94-5 17.47T711-100q-29 10-58.52 15-29.53 5-59.48 5Zm0-60h26.42q12.58 0 20.58-1-66-74-104-162t-38-185q0-97 38-185t104-163q-8-1-20.58-1H593q-153 0-263 101.96t-110 247Q220-343 330-241.5T593-140Zm-95-349Z',
+  'nightlight-fill': 'M560-80q-83 0-156-31.5T277-197q-54-54-85.5-127T160-480q0-83 31.5-156T277-763q54-54 127-85.5T560-880q40 0 78 9.5t75 24.5q9 4 13.5 12t4.5 16q0 7-2.5 12.5T720-795q-74 57-117 139t-43 176q0 94 41.5 176T718-165q6 5 9 10.5t3 12.5q0 8-4.5 16T712-114q-36 15-74.5 24.5T560-80Z',
+  'coffee': 'M442-242q-116 0-199-80.04-83-80.05-83-194.96v-263q0-24.75 17.63-42.38Q195.25-840 220-840h529q54.27 0 92.64 37Q880-766 880-712q0 60-37 106t-94 46h-25v43q0 114.91-83 194.96Q558-242 442-242ZM220-620h444v-160H220v160Zm222 318q91 0 156.5-62T664-517v-43H220v43q0 91 65.5 153T442-302Zm282-318h25q33 0 52-28.5t19-63.5q0-29-21-48.5T749-780h-25v160ZM190-120q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h580q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H190Zm252-440Z',
+  'coffee-fill': 'M442-242q-116 0-199-80t-83-195v-263q0-25 17.5-42.5T220-840h529q54 0 92.5 37t38.5 91q0 60-37 106t-94 46h-25v43q0 115-83 195t-199 80ZM220-620h444v-160H220v160Zm504 0h25q33 0 52-28.5t19-63.5q0-29-21-48.5T749-780h-25v160ZM190-120q-13 0-21.5-8.5T160-150q0-13 8.5-21.5T190-180h580q13 0 21.5 8.5T800-150q0 13-8.5 21.5T770-120H190Z',
+  'videocam-fill': 'M140-160q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h520q24 0 42 18t18 42v215l134-134q7-7 16.5-3.5T880-649v338q0 10-9.5 13.5T854-301L720-435v215q0 24-18 42t-42 18H140Z',
+  'videocam_off': 'm720-525 134-134q7-7 16.5-3.46T880-649v338q0 9.92-9.5 13.46Q861-294 854-301L720-435v45q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-350H306q-15 0-22.5-9.32t-7.5-20.5q0-11.18 7.5-20.68T306-800h354q24 0 42 18t18 42v215ZM827-48 60-815q-9-9-9-21t9-21q9-9 21-9t21 9L869-90q9 9 9 21t-9 21q-9 9-21 9t-21-9ZM484-560Zm-87 82ZM159-800l60 60h-79v520h520v-79l60 60v19q0 24-18 42t-42 18H140q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h19Z',
+  'stadia_controller': 'M189-160q-60 0-102.5-43T42-307q0-9 1-18t3-18l84-336q14-54 57-87.5t98-33.5h390q55 0 98 33.5t57 87.5l84 336q2 9 3.5 18.5T919-306q0 61-43.5 103.5T771-160q-42 0-78-22t-54-60l-28-58q-5-10-15-15t-21-5H385q-11 0-21 5t-15 15l-28 58q-18 38-54 60t-78 22Zm2.66-60q24.34 0 45.01-12.97Q257.33-245.95 268-268l28-57q13-26 36.5-40.5T385-380h190q29 0 52.5 15t37.5 40l28 57q10.67 22.05 31.33 35.03Q745-220 769.26-220 805-220 831-244.5t27-60.5q0-4-3-24l-84-335q-8-33-34.4-54.5T675-740H285q-34.7 0-61.35 21T189-664l-84 335q-1 4-3 23 0 36.48 26.26 61.24Q154.52-220 191.66-220ZM561.5-538.68q8.5-8.67 8.5-21.5 0-12.82-8.68-21.32-8.67-8.5-21.5-8.5-12.82 0-21.32 8.68-8.5 8.67-8.5 21.5 0 12.82 8.68 21.32 8.67 8.5 21.5 8.5 12.82 0 21.32-8.68Zm80-80q8.5-8.67 8.5-21.5 0-12.82-8.68-21.32-8.67-8.5-21.5-8.5-12.82 0-21.32 8.68-8.5 8.67-8.5 21.5 0 12.82 8.68 21.32 8.67 8.5 21.5 8.5 12.82 0 21.32-8.68Zm0 160q8.5-8.67 8.5-21.5 0-12.82-8.68-21.32-8.67-8.5-21.5-8.5-12.82 0-21.32 8.68-8.5 8.67-8.5 21.5 0 12.82 8.68 21.32 8.67 8.5 21.5 8.5 12.82 0 21.32-8.68Zm80-80q8.5-8.67 8.5-21.5 0-12.82-8.68-21.32-8.67-8.5-21.5-8.5-12.82 0-21.32 8.68-8.5 8.67-8.5 21.5 0 12.82 8.68 21.32 8.67 8.5 21.5 8.5 12.82 0 21.32-8.68ZM358-472.08q7-7.09 7-17.92v-45h45q10.83 0 17.92-7.12 7.08-7.11 7.08-18 0-10.88-7.08-17.88-7.09-7-17.92-7h-45v-45q0-10.83-7.12-17.92-7.11-7.08-18-7.08-10.88 0-17.88 7.08-7 7.09-7 17.92v45h-45q-10.83 0-17.92 7.12-7.08 7.11-7.08 18 0 10.88 7.08 17.88 7.09 7 17.92 7h45v45q0 10.83 7.12 17.92 7.11 7.08 18 7.08 10.88 0 17.88-7.08ZM480-480Z',
+  'stadia_controller-fill': 'M189-160q-60 0-102.5-43T42-307q0-9 1-18t3-18l84-336q14-54 57-87.5t98-33.5h390q55 0 98 33.5t57 87.5l84 336q2 9 3.5 18.5T919-306q0 61-43.5 103.5T771-160q-42 0-78-22t-54-60l-28-58q-5-10-15-15t-21-5H385q-11 0-21 5t-15 15l-28 58q-18 38-54 60t-78 22Zm372.5-378.68q8.5-8.67 8.5-21.5 0-12.82-8.68-21.32-8.67-8.5-21.5-8.5-12.82 0-21.32 8.68-8.5 8.67-8.5 21.5 0 12.82 8.68 21.32 8.67 8.5 21.5 8.5 12.82 0 21.32-8.68Zm80-80q8.5-8.67 8.5-21.5 0-12.82-8.68-21.32-8.67-8.5-21.5-8.5-12.82 0-21.32 8.68-8.5 8.67-8.5 21.5 0 12.82 8.68 21.32 8.67 8.5 21.5 8.5 12.82 0 21.32-8.68Zm0 160q8.5-8.67 8.5-21.5 0-12.82-8.68-21.32-8.67-8.5-21.5-8.5-12.82 0-21.32 8.68-8.5 8.67-8.5 21.5 0 12.82 8.68 21.32 8.67 8.5 21.5 8.5 12.82 0 21.32-8.68Zm80-80q8.5-8.67 8.5-21.5 0-12.82-8.68-21.32-8.67-8.5-21.5-8.5-12.82 0-21.32 8.68-8.5 8.67-8.5 21.5 0 12.82 8.68 21.32 8.67 8.5 21.5 8.5 12.82 0 21.32-8.68ZM358-472.08q7-7.09 7-17.92v-45h45q10.83 0 17.92-7.12 7.08-7.11 7.08-18 0-10.88-7.08-17.88-7.09-7-17.92-7h-45v-45q0-10.83-7.12-17.92-7.11-7.08-18-7.08-10.88 0-17.88 7.08-7 7.09-7 17.92v45h-45q-10.83 0-17.92 7.12-7.08 7.11-7.08 18 0 10.88 7.08 17.88 7.09 7 17.92 7h45v45q0 10.83 7.12 17.92 7.11 7.08 18 7.08 10.88 0 17.88-7.08Z',
+  'expand_more': 'M469-358q-5-2-10-7L261-563q-9-9-8.5-21.5T262-606q9-9 21.5-9t21.5 9l175 176 176-176q9-9 21-8.5t21 9.5q9 9 9 21.5t-9 21.5L501-365q-5 5-10 7t-11 2q-6 0-11-2Z',
+  'expand_less': 'M480-554 304-378q-9 9-21 8.5t-21-9.5q-9-9-9-21.5t9-21.5l197-197q9-9 21-9t21 9l198 198q9 9 9 21t-9 21q-9 9-21.5 9t-21.5-9L480-554Z',
+  'power-fill': 'M382-150v-88L256-377q-7.65-7.86-11.83-18.21Q240-405.57 240-417v-192q0-24.75 17.63-42.38Q275.25-669 300-669h72l-30 30v-171q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v141h156v-141q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v171l-30-30h72q24.75 0 42.38 17.62Q720-633.75 720-609v192q0 11.43-4.17 21.79Q711.65-384.86 704-377L578-238v88q0 12.75-8.62 21.37Q560.75-120 548-120H412q-12.75 0-21.37-8.63Q382-137.25 382-150Z',
+  'error-fill': 'M503.5-289.48q9.5-9.48 9.5-23.5t-9.48-23.52q-9.48-9.5-23.5-9.5t-23.52 9.48q-9.5 9.48-9.5 23.5t9.48 23.52q9.48 9.5 23.5 9.5t23.52-9.48Zm1-152.15q8.5-8.62 8.5-21.37v-193q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v193q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63ZM480.27-80q-82.74 0-155.5-31.5Q252-143 197.5-197.5t-86-127.34Q80-397.68 80-480.5t31.5-155.66Q143-709 197.5-763t127.34-85.5Q397.68-880 480.5-880t155.66 31.5Q709-817 763-763t85.5 127Q880-563 880-480.27q0 82.74-31.5 155.5Q817-252 763-197.68q-54 54.31-127 86Q563-80 480.27-80Z',
+  'screen_record-fill': 'M480-290q-79 0-134.5-55.5T290-480q0-79 55.5-134.5T480-670q79 0 134.5 55.5T670-480q0 79-55.5 134.5T480-290Zm340-190q0-48-13-92.5T771-655q-7-11-5.5-23.5T778-699q11-8 23-5.5t19 13.5q29 46 44.5 99.5T880-480q0 58-15.5 111.5T820-269q-7 11-19.5 14t-23.5-5q-11-8-12-20.5t6-23.5q23-38 36-83t13-93ZM480-820q-48 0-93 13t-83 36q-11 7-23.5 6T260-777q-8-11-5-23.5t14-19.5q46-29 99.5-44.5T480-880q59 0 112.5 15.5T692-820q11 7 14 19.5t-5 23.5q-8 11-21 12t-24-6q-38-23-82.5-36T480-820ZM140-480q0 48 13 93t36 83q7 11 6 23.5T183-260q-11 8-23.5 5T140-269q-29-46-44.5-99.5T80-480q0-58 15.5-111t44.5-99q7-11 19-14t23 5q11 8 12.5 20.5T189-655q-23 38-36 82.5T140-480Zm432.5 327q44.5-13 82.5-36 11-7 23.5-5.5T699-182q8 11 5 23t-14 19q-46 29-99 44.5T480-80q-58 0-111-15.5T270-140q-11-7-14-19t5-23q8-11 20.5-12.5T305-189q38 23 82.5 36t92.5 13q48 0 92.5-13Z',
+  'battery_alert-fill': 'M310-80q-12.75 0-21.37-8.63Q280-97.25 280-110v-676q0-12.75 8.63-21.38Q297.25-816 310-816h90v-34q0-12.75 8.63-21.38Q417.25-880 430-880h100q12.75 0 21.38 8.62Q560-862.75 560-850v34h90q12.75 0 21.38 8.62Q680-798.75 680-786v676q0 12.75-8.62 21.37Q662.75-80 650-80H310Zm191.5-331.63q8.5-8.62 8.5-21.37v-180q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v180q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63ZM480.5-253q12.5 0 21-9t8.5-21.5q0-12.5-8.62-21-8.63-8.5-21.38-8.5-12 0-21 8.62-9 8.63-9 21.38 0 12 9 21t21.5 9Z',
+  'notifications': 'M190-200q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h50v-304q0-84 49.5-150.5T420-798v-22q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820v22q81 17 130.5 83.5T720-564v304h50q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H190Zm290-302Zm0 422q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80ZM300-260h360v-304q0-75-52.5-127.5T480-744q-75 0-127.5 52.5T300-564v304Z',
+  'notifications_off': 'M679-200H190q-13 0-21.5-8.5T160-230q0-13 8.5-21.5T190-260h50v-304q0-33 8-65t25-61l45 45q-9 19-13.5 39.5T300-564v304h319L96-784q-9-9-9-21t9-21q9-9 21-9t21 9l684 685q9 9 9 21t-9 21q-9 9-21 9t-21-9L679-200ZM540-798q81 17 130.5 83.5T720-564v163q0 15-9.5 22.5T690-371q-11 0-20.5-7.5T660-401v-163q0-75-52.5-127.5T480-744q-27 0-52.5 8T380-713q-12 8-26 7.5T331-717q-8-10-8-21.5t10-19.5q19-14 41-24.5t46-15.5v-22q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820v22Zm-80 378Zm20 340q-31 0-54.5-18T402-145q0-7 4.5-11t11.5-4h124q7 0 11.5 4t4.5 11q0 29-23.5 47T480-80Zm28-461Z'
+};
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { level: { back: 78, gamma: 100, warm: 30, vol: 65, mic: 28 }, muted: {}, menu: false, open: props.startOpen && props.startOpen !== 'none' ? props.startOpen : null, asking: props.startAsk || null, wifi: null, scan: false, profile: 'auto', silent: false,
+      on: { net: true, bt: props.startBt === 'on', awake: false, cam: false, game: false }, night: props.startNight || 'auto', tab: 'net', gone: {}, expanded: null };
+  }
+  renderVals() {
+    const mode = this.props.controls ?? 'page', s = this.state, v = (n) => 'var(--qs-col' + n + ')';
+    const set = (k, id, val) => this.setState((p) => ({ [k]: { ...p[k], [id]: val } }));
+    // One slider for both: the backlight above 30%, gamma below it.
+    const bright = s.level.back > 0 ? Math.round(30 + s.level.back * 0.7) : Math.round(s.level.gamma * 0.3);
+    const setBright = (x) => this.setState((p) => ({ level: { ...p.level, back: Math.max(0, (x - 30) / 0.7), gamma: x > 30 ? 100 : x / 0.3 } }));
+    const slider = (id, label, icon, offIcon) => {
+      const value = id === 'bright' ? bright : s.level[id], muted = !!s.muted[id];
+      const move = (x) => { if (id === 'bright') setBright(x); else set('level', id, x); if (muted) set('muted', id, false); };
+      return { label, value, muted, plain: !offIcon, canMute: !!offIcon, icon: ICONS[muted ? offIcon : icon],
+        pct: (2 + value * 0.96) + '%', text: muted ? 'Muted' : Math.round(value) + '%',
+        muteLabel: 'Mute ' + label.toLowerCase(), iconBg: muted ? v('SecondaryContainer') : 'transparent',
+        fill: muted ? v('Subtext') : v('Primary'), track: muted ? v('Layer4Base') : v('SecondaryContainer'),
+        set: (e) => move(Number(e.target.value)),
+        mute: () => set('muted', id, !muted) };
+    };
+    const tile = (id, label, icon, on, state, toggle, more) => ({ id, label, icon: ICONS[on && ICONS[icon + '-fill'] ? icon + '-fill' : icon], on, state,
+      paged: !!more && mode === 'page', whole: !more || mode !== 'page', hasSwitch: id !== 'night', isNet: id === 'net', isBt: id === 'bt', isNight: id === 'night', isPower: id === 'power', showEye: id === 'night' && on, showNets: id === 'net' && s.open === 'net',
+      sel: s.tab === id, select: () => this.setState({ tab: id }), tabFg: s.tab === id ? v('OnSurface') : v('OnLayer1'), line: s.tab === id ? v('Primary') : 'transparent',
+      pillBg: on ? v('Primary') : v('Layer3'), pillFg: on ? v('OnPrimary') : v('OnSurface'),
+      swBg: on ? v('Primary') : 'transparent', swLine: on ? v('Primary') : v('Outline'), knob: on ? '24px' : '16px', knobTop: on ? '2px' : '6px', knobLeft: on ? '22px' : '6px', knobBg: on ? v('OnPrimary') : v('Outline'),
+      bg: on ? v('SecondaryContainer') : v('Layer3'), fg: on ? v('OnSecondaryContainer') : v('OnSurface'),
+      iconBg: on ? v('Primary') : v('Layer4Base'), iconFg: on ? v('OnPrimary') : v('OnLayer1'),
+      toggle: toggle || (() => set('on', id, !on)), hasMore: !!more, moreLabel: label + ' options', open: s.open === id,
+      chev: ICONS[s.open === id ? 'expand_less' : 'expand_more'], more: () => this.setState({ open: s.open === id ? null : id }) });
+    const act = (label, on, go) => ({ label, on, go: go || (() => {}), bg: on ? v('Primary') : v('Layer4Base'), fg: on ? v('OnPrimary') : v('OnSurface') });
+    const nightOn = s.night === 'on';
+    const details = {
+      bt: { text: s.on.bt ? 'No device connected.' : 'Turn on Bluetooth to connect a device.', actions: [s.on.bt ? act('Scan for devices', false) : act('Turn on', false, () => set('on', 'bt', true))] }
+    };
+    const simple = (id) => (s.on[id] ? 'On' : 'Off');
+    const T = {
+      net: tile('net', 'Internet', 'lan', s.on.net, s.on.net ? 'Wired connection 1' : 'Off', null, true),
+      bt: tile('bt', 'Bluetooth', s.on.bt ? 'bluetooth' : 'bluetooth_disabled', s.on.bt, s.on.bt ? 'Not connected' : 'Off', null, true),
+      night: tile('night', 'Night light', 'nightlight', nightOn, { off: 'Off', auto: 'Auto · off now', on: 'On' }[s.night], () => this.setState({ night: nightOn ? 'auto' : 'on' }), true),
+      awake: tile('awake', 'Keep awake', 'coffee', s.on.awake, simple('awake')),
+      cam: tile('cam', 'Camera', s.on.cam ? 'videocam' : 'videocam_off', s.on.cam, simple('cam')),
+      game: tile('game', 'Game mode', 'stadia_controller', s.on.game, simple('game'))
+    };
+    const inGrid = mode === 'grid', pageOpen = mode === 'page' && !!s.open;
+    const rows = [
+      { tiles: [T.net, T.bt], net: inGrid && s.open === 'net', detail: inGrid && s.open === 'bt' ? details.bt : null },
+      { tiles: [T.night, T.awake], night: inGrid && s.open === 'night', detail: null },
+      { tiles: [T.cam, T.game], detail: null }
+    ];
+    const seg = (label, on, pick) => ({ label, on, pick, radius: on ? '9999px' : '6px', bg: on ? v('Primary') : v('Layer3'), fg: on ? v('OnPrimary') : v('OnSurface') });
+    const nightModes = [['off', 'Off'], ['auto', 'Automatic'], ['on', 'On']].map(([k, l]) => seg(l, s.night === k, () => this.setState({ night: k })));
+    const networks = [{ name: 'Wifi in de trein', locked: false }, { name: 'AHTGWG1XYQRYR', locked: true }].map((w) => {
+      const joined = s.wifi === w.name, asking = s.asking === w.name;
+      return { ...w, asking, bg: joined ? v('SecondaryContainer') : asking ? v('Layer3') : 'transparent',
+        note: joined ? 'Connected' : w.locked ? 'Needs a password' : 'Open network', trail: joined ? ICONS.check : w.locked ? ICONS.lock : null,
+        connect: (e) => { e.preventDefault(); this.setState({ wifi: w.name, asking: null }); },
+        pick: () => this.setState(joined ? { wifi: null } : w.locked ? { asking: asking ? null : w.name } : { wifi: w.name, asking: null }) };
+    });
+    const profiles = [['auto', 'Auto'], ['saver', 'Saver'], ['balanced', 'Balanced'], ['perf', 'Performance']]
+        .map(([k, label]) => { const on = s.profile === k; return { label, on, radius: on ? '9999px' : '6px',
+        bg: on ? v('Primary') : v('Layer3'), fg: on ? v('OnPrimary') : v('OnSurface'), pick: () => this.setState({ profile: k }) }; });
+    const all6 = Object.values(T);
+    const tabs = [T.net, T.bt, T.night, { ...tile('power', 'Power', 'bolt', true, { auto: 'Auto · power-saver now', saver: 'Saver', balanced: 'Balanced', perf: 'Performance' }[s.profile]), label: 'Power' }];
+    const all = [
+      { id: 'power', day: 'Today', icon: 'power', title: 'Power: Battery', body: 'power-saver · 60 Hz', meta: 'power · 38 min ago', count: 12, earlier: ['Power: AC · balanced · 240 Hz', '10 more power changes'] },
+      { id: 'queue', day: 'Yesterday', icon: 'error', tone: 'Error', title: 'Queue finished', body: 'Processed 1 file with 1 error.', meta: 'Error', count: 1, earlier: [] },
+      { id: 'rec', day: 'Yesterday', icon: 'screen_record', title: 'Recording stopped', body: 'recording_2026-12-22_13.10.15…', meta: 'Recorder', count: 2, earlier: ['Starting recording · recording_2026-12-22_13.10.15…'] },
+      { id: 'shell', day: '21 December', icon: 'battery_alert', tone: 'Tertiary', title: 'Low battery', body: 'Consider plugging in your device', meta: 'Shell', count: 3, earlier: ['Critically low battery', '1 more battery warning'] }
+    ];
+    const live = all.filter((n) => !s.gone[n.id]).map((n) => { const tone = n.tone || 'Primary', open = s.expanded === n.id; return { ...n, open, many: n.count > 1,
+      bg: v(tone + 'Container'), fg: v('On' + tone + 'Container'), chev: ICONS[open ? 'expand_less' : 'expand_more'], icon: ICONS[n.icon + '-fill'], earlier: n.earlier.map((text) => ({ text })),
+      expandLabel: 'Show all ' + n.count + ' from ' + n.title, dismissLabel: 'Dismiss ' + n.title,
+      toggle: () => this.setState({ expanded: open ? null : n.id }), dismiss: () => set('gone', n.id, true) }; });
+    const days = ['Today', 'Yesterday', '21 December'].map((name) => ({ name, items: live.filter((n) => n.day === name) })).filter((d) => d.items.length);
+    return {
+      menuOpen: s.menu, toggleMenu: () => this.setState({ menu: !s.menu }),
+      sliders: [slider('bright', 'Brightness', bright < 30 ? 'wb_twilight' : 'light_mode'), slider('vol', 'Volume', 'volume_up', 'volume_off'), slider('mic', 'Microphone', 'mic', 'mic_off')],
+      eyeSliders: [slider('warm', 'Intensity'), slider('gamma', 'Gamma')], nightModes, networks,
+      showGrid: inGrid || (mode === 'page' && !pageOpen), showPane: mode === 'pane', showPage: pageOpen, showActive: mode === 'active', showNotifs: !pageOpen,
+      tabs, paneItems: tabs.filter((x) => x.sel), switches: [T.awake, T.cam, T.game],
+      pageItems: pageOpen ? [T[s.open]] : [], closePage: () => this.setState({ open: null, asking: null }), wiredNote: s.on.net ? 'Connected' : 'Off',
+      onItems: all6.filter((x) => x.on), offItems: all6.filter((x) => !x.on), hasOff: all6.some((x) => !x.on), onTitle: all6.some((x) => x.on) ? 'On now' : 'Everything is off',
+      warmOnly: [slider('warm', 'Intensity')], gammaOnly: [slider('gamma', 'Gamma')],
+      nightNote: { off: 'Night light stays off.', auto: 'Turns on and off by schedule. Off now.', on: 'Night light stays on.' }[s.night],
+      netOn: s.on.net, netOff: !s.on.net, netTurnOn: () => set('on', 'net', true),
+      btOff: !s.on.bt, btIdle: s.on.bt && !s.scan, btScanning: s.on.bt && s.scan, btTurnOn: () => set('on', 'bt', true), btScan: () => this.setState({ scan: !s.scan }),
+      pageKey: (e) => { if (e.key === 'Escape') this.setState({ open: null, asking: null }); },
+      notifCount: live.length === 1 ? '1 notification' : live.length + ' notifications', btText: details.bt.text, btActions: details.bt.actions,
+      rows, profiles, profileNow: { auto: 'Now power-saver · 60 Hz', saver: 'power-saver · 60 Hz', balanced: 'balanced · 240 Hz', perf: 'performance' }[s.profile],
+      silent: s.silent, toggleSilent: () => this.setState({ silent: !s.silent }), notifTitle: s.silent ? 'Notifications silenced' : 'Notifications',
+      bellIcon: ICONS[s.silent ? 'notifications_off' : 'notifications'], bellBg: s.silent ? v('Primary') : 'transparent', bellFg: s.silent ? v('OnPrimary') : v('OnSurface'),
+      days, hasNotifs: live.length > 0, empty: live.length === 0,
+      clearAll: () => this.setState({ gone: { power: true, queue: true, rec: true, shell: true } }), undo: () => this.setState({ gone: {} })
+    };
+  }
+}
+</script>
+</body>
+</html>

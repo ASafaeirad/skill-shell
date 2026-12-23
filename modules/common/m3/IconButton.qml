@@ -15,10 +15,11 @@ import qs.modules.common.widgets
  * toggleable: acts as a toggle; `selected` then picks the selected colours
  *   and fills the icon. Leave it off for plain actions. `selected` is
  *   controlled: bind it to your state and flip that state in onClicked.
- * selectedVariant: "" (default, the variant's own selected colours) | "tonal";
+ * selectedVariant: "" (default, the variant's own selected colours) | "tonal" | "filled";
  *   a toggle that wears the tonal selected container when selected, as the
  *   standard icon buttons in a toolbar do.
  * iconFilled: fills an action glyph independently of toggle selection.
+ * iconSize: the glyph's size; defaults to the one for `size`.
  * iconRotation: turns the icon, animated — for a chevron that flips when the
  *   thing it opens is open.
  * error: a destructive action (delete, move to trash). M3's error roles stand in
@@ -76,6 +77,10 @@ RippleButton {
         : size === "compact" ? Appearance.sizes.m3IconButtonSizeCompact
         : size === "xsmall" ? Appearance.sizes.m3IconButtonSizeXSmall : Appearance.sizes.m3IconButtonSize
 
+    property real iconSize: root.size === "xlarge" ? Appearance.sizes.m3IconButtonIconSizeXLarge
+        : root.size === "medium" ? Appearance.sizes.m3IconButtonIconSizeMedium
+        : root.size === "xsmall" || root.size === "compact" ? Appearance.font.pixelSize.normal : Appearance.font.pixelSize.larger
+
     implicitWidth: buttonSize
     implicitHeight: buttonSize
     padding: 0
@@ -110,9 +115,7 @@ RippleButton {
             visible: root.iconSource.length === 0 && !root.hasDot
             text: root.materialIcon
             fill: root.iconFilled || (root.toggleable && root.selected) ? 1 : 0
-            iconSize: root.size === "xlarge" ? Appearance.sizes.m3IconButtonIconSizeXLarge
-                : root.size === "medium" ? Appearance.sizes.m3IconButtonIconSizeMedium
-                : root.size === "xsmall" || root.size === "compact" ? Appearance.font.pixelSize.normal : Appearance.font.pixelSize.larger
+            iconSize: root.iconSize
             color: root.contentColor
             rotation: root.iconRotation
 
