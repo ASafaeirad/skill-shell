@@ -939,6 +939,12 @@ ApplicationWindow {
                     shape: "round"
                     StyledText { text: "Pill surface"; color: roundCard.contentColor }
                 }
+                M3.Card {
+                    tone: "high"
+                    shape: "large"
+                    StyledText { text: "Panel section" }
+                    M3.Card { StyledText { text: "Card inside it" } }
+                }
             }
             PreviewCard {
                 title: "Warning card"
@@ -1065,6 +1071,8 @@ ApplicationWindow {
                     }
                     M3.Divider {}
                     M3.ListItem { Layout.fillWidth: true; text: "Dense two-line"; supportingText: "Needs a password"; leadingIcon: "wifi"; trailingIcon: "lock"; dense: true }
+                    M3.Divider {}
+                    M3.ListItem { Layout.fillWidth: true; text: "Emphasized"; supportingText: "Heads a section"; leadingIcon: "wifi"; trailingIcon: "keyboard_arrow_down"; emphasized: true }
                     M3.Divider {}
                     M3.ListItem { Layout.fillWidth: true; text: "Static row"; supportingText: "interactive: false"; interactive: false }
                 }

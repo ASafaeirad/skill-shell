@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Agent Center's view of `agentctl list`, plus the actions its rows offer.
+
+  sessions.py list            agentctl's rows with title, surface and canEnd added
+  sessions.py changes DIR     uncommitted work in DIR as {repo, files, added, removed}
+  sessions.py focus NAME      raise the window the session lives in
+  sessions.py end NAME        ask the session's own process to exit
+
+Titles come from the thread names both CLIs publish next to their state
+(Codex's session_index.jsonl, Claude's sessions/<pid>.json). Transcripts and
+prompts are never read.
+"""
+
+import json
+import os
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+CODEX = Path(os.environ.get("CODEX_HOME") or HOME / ".codex")
+CLAUDE = Path(os.environ.get("CLAUDE_CONFIG_DIR") or HOME / ".claude")
+T3_CLASS = "com.t3tools.T3Code"
+PROC = Path("/proc")
+
+
+def output(*args):
+    return subprocess.check_output(
+        args, text=True, timeout=10, stderr=subprocess.DEVNULL
+    )
+
+
+def stat(pid):
+    """Fields of /proc/PID/stat after the command name: [1] parent, [19] start time."""
+    try:
+        return (PROC / str(pid) / "stat").read_text().rsplit(")", 1)[1].split()
+    except (OSError, IndexError):
+        return None
+
+
+def codex_titles(root=CODEX):
+    titles = {}
+    try:
+        lines = (root / "session_index.jsonl").read_text().splitlines()
+    except OSError:
+        return titles
+    for line in lines:
+        try:
+            row = json.loads(line)
+            titles[row["id"]] = row["thread_name"]  # the newest name is last
+        except (ValueError, KeyError, TypeError):
+            continue
+    return titles
+
+
+def claude_sessions(root=CLAUDE):
+    """Live Claude Code processes by session id. A reused pid has another start time."""
+    found = {}
+    for path in (root / "sessions").glob("*.json"):
+        try:
+            row = json.loads(path.read_text())
+            fields = stat(row["pid"])
+            if fields and fields[19] == str(row["procStart"]):
+                found[row["sessionId"]] = row
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return found
+
+
+def codex_processes():
+    """Interactive Codex processes by folder. App servers host many threads, so skip them."""
+    found = {}
+    for proc in PROC.glob("[0-9]*"):
+        try:
+            if (proc / "comm").read_text().strip() != "codex":
+                continue
+            if b"app-server" in (proc / "cmdline").read_bytes().split(b"\0"):
+                continue
+            found.setdefault(os.readlink(proc / "cwd"), []).append(int(proc.name))
+        except OSError:
+            continue
+    return found
+
+
+def in_t3(row):
+    return "/app-t3code" in (row.get("scope") or "")
+
+
+def enrich(rows, titles, claude, codex):
+    for row in rows:
+        native = row.get("providerSession") or row["name"]
+        live = claude.get(native, {})
+        pid = live.get("pid")
+        if row.get("provider") == "Codex" and not in_t3(row):
+            # Codex doesn't publish its pid. Only trust an unambiguous match.
+            peers = [
+                r
+                for r in rows
+                if r.get("provider") == "Codex"
+                and not in_t3(r)
+                and r.get("cwd") == row.get("cwd")
+            ]
+            pids = codex.get(row.get("cwd"), [])
+            if len(peers) == len(pids) == 1:
+                pid = pids[0]
+        row["title"] = live.get("name") or titles.get(native) or ""
+        row["pid"] = pid
+        row["surface"] = "t3" if in_t3(row) else "terminal" if pid else ""
+        row["canEnd"] = bool(pid)
+    return rows
+
+
+def sessions():
+    rows = json.loads(output("agentctl", "list", "--json"))
+    return enrich(rows, codex_titles(), claude_sessions(), codex_processes())
+
+
+def find(name):
+    for row in sessions():
+        if row["name"] == name:
+            return row
+    sys.exit("That session is no longer running.")
+
+
+def changes(folder):
+    def git(*args):
+        return output("git", "--no-optional-locks", "-C", folder, *args)
+
+    try:
+        files = len(git("status", "--porcelain").splitlines())
+    except (OSError, subprocess.SubprocessError):
+        return {"repo": False, "files": 0, "added": 0, "removed": 0}
+    added = removed = 0
+    try:
+        for line in git("diff", "--no-ext-diff", "--numstat", "HEAD").splitlines():
+            plus, minus = line.split("\t")[:2]
+            if plus != "-":  # binary files have no line counts
+                added += int(plus)
+                removed += int(minus)
+    except subprocess.SubprocessError:
+        pass  # no commit yet
+    return {"repo": True, "files": files, "added": added, "removed": removed}
+
+
+def ancestors(pid):
+    chain = []
+    while pid > 1:
+        chain.append(pid)
+        fields = stat(pid)
+        if not fields:
+            break
+        pid = int(fields[1])
+    return chain
+
+
+def tmux_client(chain):
+    """Show the session's pane and return the pid of the terminal displaying it."""
+    try:
+        panes = output(
+            "tmux", "list-panes", "-a", "-F", "#{pane_pid} #{pane_id} #{session_id}"
+        )
+        for line in panes.splitlines():
+            pane_pid, pane, session = line.split()
+            if int(pane_pid) not in chain:
+                continue
+            output("tmux", "select-window", "-t", pane)
+            output("tmux", "select-pane", "-t", pane)
+            clients = output(
+                "tmux", "list-clients", "-t", session, "-F", "#{client_pid}"
+            ).split()
+            return int(clients[0]) if clients else None
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return None
+
+
+def focus(row):
+    windows = json.loads(output("hyprctl", "-j", "clients"))
+    target = None
+    if row["surface"] == "t3":
+        target = next((w for w in windows if w["class"] == T3_CLASS), None)
+    elif row["pid"]:
+        chain = ancestors(row["pid"])
+        client = tmux_client(chain)
+        if client:
+            chain = ancestors(client)
+        by_pid = {w["pid"]: w for w in windows}
+        target = next((by_pid[pid] for pid in chain if pid in by_pid), None)
+    if not target:
+        sys.exit("Couldn't find this session's window.")
+    output(
+        "hyprctl",
+        "dispatch",
+        f'hl.dsp.focus({{window = "address:{target["address"]}"}})',
+    )
+
+
+def end(row):
+    if not row["canEnd"]:
+        sys.exit("This session can only be ended from the app that runs it.")
+    os.kill(row["pid"], signal.SIGTERM)
+
+
+def main(argv):
+    match argv:
+        case ["list"]:
+            print(json.dumps(sessions()))
+        case ["changes", folder]:
+            print(json.dumps(changes(folder)))
+        case ["focus", name]:
+            focus(find(name))
+        case ["end", name]:
+            end(find(name))
+        case _:
+            sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        sys.exit(f"Agent Center: {error}")

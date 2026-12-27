@@ -23,6 +23,7 @@ import qs.modules.widgets.overlay
 import qs.modules.widgets.overview
 import qs.modules.widgets.pinentry
 import qs.modules.widgets.polkit
+import qs.modules.widgets.agentCenter
 import qs.modules.widgets.diskCleaner
 import qs.modules.widgets.processExplorer
 import qs.modules.widgets.regionSelector
@@ -73,6 +74,7 @@ ShellRoot {
     PanelLoader { component: Pass {} }
     PanelLoader { component: Pinentry {} }
     PanelLoader { component: Polkit {} }
+    PanelLoader { component: AgentCenter {} }
     PanelLoader { component: ProcessExplorer {} }
     PanelLoader { component: RegionSelector {} }
     PanelLoader { component: ScreenCorners {} }

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import qs.modules.common
@@ -5,94 +7,82 @@ import qs.modules.common.m3 as M3
 import qs.modules.common.widgets
 import qs.services
 
+/** What is left of each AI provider's limits, and what the agents are doing. */
 StyledPopup {
     id: root
 
-    function progressColor(provider, windowData) {
-        const level = AiUsage.usageLevel(provider, windowData);
-        switch (level) {
-        case "critical":
-            return Appearance.colors.colError;
-        case "warning":
-            return Appearance.colors.colTertiary;
-        case "normal":
-            return Appearance.colors.colPrimary;
-        case "unknown":
-        default:
-            return Appearance.colors.colOutline;
-        }
-    }
+    interactive: true
+    contentPadding: Appearance.spacing.m
+    backgroundRadius: Appearance.rounding.windowRounding
 
     function syncStatusText() {
         if (AiUsage.syncing)
-            return "SYNCING";
+            return "Syncing…";
+        if (AiUsage.lastError)
+            return "Sync failed";
         if (AiUsage.paused)
-            return "PAUSED";
-        const claudeTime = AiUsage.claude?.capturedAt ?? 0;
-        const codexTime = AiUsage.codex?.capturedAt ?? 0;
-        const capturedAt = Math.max(claudeTime, codexTime);
-        if (capturedAt <= 0)
-            return "NOT SYNCED";
-        return `SYNCED ${Qt.formatDateTime(new Date(capturedAt * 1000), "HH:mm")}`;
+            return "Paused";
+        const capturedAt = Math.max(AiUsage.claude?.capturedAt ?? 0, AiUsage.codex?.capturedAt ?? 0);
+        return capturedAt > 0 ? `Synced ${AiUsage.clockText(capturedAt)}` : "Not synced";
     }
 
-    ColumnLayout {
-        id: popupContent
-
+    Item {
         anchors.centerIn: parent
-        spacing: Appearance.spacing.m
+        implicitWidth: Appearance.sizes.aiUsagePopoverWidth - root.contentPadding * 2
+        implicitHeight: column.implicitHeight
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Appearance.spacing.xs
+        ColumnLayout {
+            id: column
+            anchors.fill: parent
+            spacing: Appearance.spacing.s
 
-            MaterialSymbol {
-                text: "data_usage"
-                iconSize: Appearance.font.pixelSize.huge
-                color: Appearance.colors.colPrimary
-            }
-
-            StyledText {
-                text: "AI usage limits"
-                color: Appearance.colors.colOnLayer2
-                font {
-                    pixelSize: Appearance.font.pixelSize.large
-                    weight: Font.Medium
-                }
-            }
-
-            Item {
+            RowLayout {
                 Layout.fillWidth: true
-            }
+                Layout.leftMargin: Appearance.spacing.xs
+                spacing: Appearance.spacing.s
 
-            StyledText {
-                text: root.syncStatusText()
-                color: Appearance.colors.colSubtext
-                font {
-                    pixelSize: Appearance.font.pixelSize.smallest
-                    capitalization: Font.AllUppercase
-                    letterSpacing: Appearance.spacing.xxs / 2
+                StyledText {
+                    Layout.fillWidth: true
+                    text: "AI limits"
+                    font {
+                        pixelSize: Appearance.font.pixelSize.small
+                        variableAxes: Appearance.font.variableAxes.title
+                    }
+                }
+                StyledText {
+                    text: root.syncStatusText()
+                    color: AiUsage.lastError && !AiUsage.syncing ? Appearance.colors.colError : Appearance.colors.colSubtext
+                    font.pixelSize: Appearance.font.pixelSize.smaller
+                }
+                M3.IconButton {
+                    id: syncButton
+                    size: "xsmall"
+                    materialIcon: "refresh"
+                    iconSize: Appearance.font.pixelSize.larger
+                    tooltip: "Sync now"
+                    onClicked: AiUsage.sync()
+
+                    RotationAnimation on rotation {
+                        running: AiUsage.syncing
+                        loops: Animation.Infinite
+                        from: 0
+                        to: 360
+                        duration: Appearance.animation.elementResize.duration * 4
+                        onStopped: syncButton.rotation = 0
+                    }
                 }
             }
-        }
-
-        GridLayout {
-            id: providerGrid
-
-            columns: 2
-            columnSpacing: Appearance.spacing.m
-            rowSpacing: Appearance.spacing.m
 
             ProviderCard {
-                Layout.fillHeight: true
                 providerName: "Claude"
                 provider: AiUsage.claude
             }
-
             ProviderCard {
-                Layout.fillHeight: true
                 providerName: "Codex"
                 provider: AiUsage.codex
+            }
+            AiUsageAgentsCard {
+                onOpened: root.dismiss()
             }
         }
     }
@@ -102,75 +92,148 @@ StyledPopup {
 
         required property string providerName
         required property var provider
+        readonly property string health: AiUsage.health(provider)
+        readonly property var status: ({
+                limit: {text: "Limit reached", icon: "block", color: Appearance.colors.colError},
+                low: {text: "Running low", icon: "warning", color: Appearance.colors.colError},
+                fast: {text: "Going fast", icon: "speed", color: Appearance.colors.colTertiary},
+                stale: {text: "Out of date", icon: "history", color: Appearance.colors.colSubtext},
+                ok: {text: "On track", icon: "check_circle", color: Appearance.m3colors.m3success}
+            })[health] ?? {text: "", icon: "", color: Appearance.colors.colSubtext}
 
-        // Both cards keep a legible width when a window reads "--".
-        Layout.minimumWidth: Appearance.font.pixelSize.normal * 13
+        Layout.fillWidth: true
+        visible: health !== "none"
+        tone: "high"
+        shape: "large"
         spacing: Appearance.spacing.m
 
-        StyledText {
-            text: providerCard.providerName
-            color: Appearance.colors.colOnSurface
-            font {
-                pixelSize: Appearance.font.pixelSize.normal
-                weight: Font.Medium
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.xs
+
+            StyledText {
+                Layout.fillWidth: true
+                text: providerCard.providerName
+                font {
+                    pixelSize: Appearance.font.pixelSize.small
+                    variableAxes: Appearance.font.variableAxes.title
+                }
+            }
+            MaterialSymbol {
+                text: providerCard.status.icon
+                fill: 1
+                iconSize: Appearance.font.pixelSize.small
+                color: providerCard.status.color
+            }
+            StyledText {
+                text: providerCard.status.text
+                color: providerCard.status.color
+                font.pixelSize: Appearance.font.pixelSize.smaller
             }
         }
 
-        UsageWindowRow {
-            provider: providerCard.provider
-            windowData: providerCard.provider?.fiveHour
-            windowLabel: "5h"
-            icon: "hourglass_empty"
-        }
+        Repeater {
+            model: AiUsage.windowsOf(providerCard.provider)
 
-        UsageWindowRow {
-            provider: providerCard.provider
-            windowData: providerCard.provider?.sevenDay
-            windowLabel: "7d"
-            icon: "calendar_month"
+            delegate: UsageWindowRow {
+                required property var modelData
+                info: AiUsage.describeWindow(providerCard.provider, modelData)
+            }
         }
     }
 
     component UsageWindowRow: RowLayout {
         id: usageRow
 
-        required property var provider
-        required property var windowData
-        required property string windowLabel
-        required property string icon
-        readonly property var remaining: AiUsage.remainingPercent(usageRow.windowData)
+        property var info
 
-        spacing: Appearance.spacing.xs
+        Layout.fillWidth: true
+        spacing: Appearance.spacing.m
 
-        IconCircularProgress {
-            id: windowProgress
+        ColumnLayout {
+            Layout.preferredWidth: Appearance.sizes.aiUsageFigureWidth
+            Layout.fillWidth: false
+            spacing: 0
 
-            implicitSize: Appearance.font.pixelSize.hugeass + Appearance.spacing.m
-            lineWidth: Appearance.spacing.xs / 2
-            value: (usageRow.remaining ?? 0) / 100
-            colPrimary: root.progressColor(usageRow.provider, usageRow.windowData)
-            icon: usageRow.icon
-            iconSize: Appearance.font.pixelSize.small
-            enableAnimation: true
-            animationDuration: Appearance.animation.elementMove.duration
+            RowLayout {
+                spacing: Appearance.spacing.xxs * 2
+
+                StyledText {
+                    id: figure
+                    text: `${usageRow.info.remaining}%`
+                    color: usageRow.info.low ? Appearance.colors.colError : Appearance.colors.colOnSurface
+                    font.pixelSize: Appearance.font.pixelSize.huge
+                }
+                StyledText {
+                    Layout.alignment: Qt.AlignBaseline
+                    text: "left"
+                    color: Appearance.colors.colSubtext
+                    font.pixelSize: Appearance.font.pixelSize.smaller
+                }
+            }
+            StyledText {
+                text: usageRow.info.label
+                color: Appearance.colors.colOnLayer1
+                font.pixelSize: Appearance.font.pixelSize.smaller
+            }
         }
 
         ColumnLayout {
-            spacing: 0
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.s
 
-            StyledText {
-                text: usageRow.remaining === null ? "--" : `${usageRow.remaining}%`
-                color: Appearance.colors.colOnSurface
-                font {
-                    pixelSize: Appearance.font.pixelSize.normal
-                    weight: Font.Medium
+            Rectangle {
+                id: track
+                Layout.fillWidth: true
+                implicitHeight: Appearance.sizes.aiUsageBarHeight
+                radius: Appearance.rounding.full
+                color: Appearance.colors.colOutlineVariant
+
+                Rectangle {
+                    width: parent.width * usageRow.info.remaining / 100
+                    height: parent.height
+                    radius: Appearance.rounding.full
+                    color: usageRow.info.low ? Appearance.colors.colError : Appearance.colors.colPrimary
+                }
+
+                // Where an even spend would be now, cut out of the bar.
+                Rectangle {
+                    visible: usageRow.info.pace >= 0
+                    x: Math.max(0, Math.min(track.width - width, track.width * usageRow.info.pace - width / 2))
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: paceMark.width + Appearance.spacing.xxs * 2
+                    height: Appearance.sizes.aiUsagePaceMarkHeight + Appearance.spacing.xxs * 2
+                    radius: Appearance.rounding.unsharpen
+                    color: Appearance.colors.colSurfaceContainerHigh
+
+                    Rectangle {
+                        id: paceMark
+                        anchors.centerIn: parent
+                        width: Appearance.spacing.xxs
+                        height: Appearance.sizes.aiUsagePaceMarkHeight
+                        radius: Appearance.rounding.unsharpen
+                        color: Appearance.colors.colOnSurface
+                    }
                 }
             }
 
-            StyledText {
-                text: `${usageRow.windowLabel} · ${AiUsage.resetText(usageRow.windowData)}`
-                color: Appearance.colors.colSubtext
-                font.pixelSize: Appearance.font.pixelSize.smaller
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.s
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: usageRow.info.when
+                    color: Appearance.colors.colOnLayer1
+                    elide: Text.ElideRight
+                    font.pixelSize: Appearance.font.pixelSize.smaller
+                }
+                StyledText {
+                    visible: text.length > 0
+                    text: usageRow.info.outlook
+                    color: usageRow.info.runsOut ? Appearance.colors.colError : Appearance.colors.colSubtext
+                    font.pixelSize: Appearance.font.pixelSize.smaller
+                }
             }
         }
     }

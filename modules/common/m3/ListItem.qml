@@ -25,6 +25,10 @@ import qs.modules.common.widgets
  *   everywhere else: bind it, e.g. to the keyboard-current row of a result list.
  * textFormat: Text.StyledText for a headline with inline markup (highlighted
  *   matches); monospace sets the headline in the monospace family.
+ * leadingData: items for the leading slot, for a leading element that is none of
+ *   the above (a status tile).
+ * emphasized: the item heads a section: a title-weight headline, quieter
+ *   supporting text and the corners of a large card.
  * headlineLeadingData: small items drawn before the headline (a favicon).
  * supportingData: items drawn under the headline (an image preview); the item
  *   grows to fit them.
@@ -50,8 +54,10 @@ RippleButton {
     property bool interactive: true
     property bool compact: false
     property bool dense: false
+    property bool emphasized: false
     property int density: 0
     default property alias trailingData: trailingSlot.data
+    property alias leadingData: leadingSlot.data
     property alias headlineLeadingData: headlineLeadingSlot.data
     property alias supportingData: supportingSlot.data
 
@@ -59,7 +65,8 @@ RippleButton {
     readonly property color headlineColor: !enabled ? ColorUtils.applyAlpha(Appearance.colors.colOnSurface, Appearance.stateLayer.disabledContent)
         : selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
     readonly property color supportingColor: !enabled ? ColorUtils.applyAlpha(Appearance.colors.colOnSurface, Appearance.stateLayer.disabledContent)
-        : selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
+        : selected ? Appearance.colors.colOnSecondaryContainer
+        : emphasized ? Appearance.colors.colSubtext : Appearance.colors.colOnSurfaceVariant
     readonly property bool hasLeading: leadingIcon.length > 0 || leadingIconSource != "" || leadingText.length > 0
     readonly property real minimumHeight: (dense ? Appearance.sizes.m3ListItemDenseHeight
         : (supportingText.length > 0 || overline.length > 0) ? Appearance.sizes.m3ListItemTwoLineHeight
@@ -68,8 +75,8 @@ RippleButton {
 
     implicitHeight: Math.max(minimumHeight, (contentItem?.implicitHeight ?? 0) + topPadding + bottomPadding)
     leftPadding: dense ? Appearance.spacing.m : compact ? Appearance.spacing.s : Appearance.spacing.lg
-    rightPadding: dense ? Appearance.spacing.m : compact ? Appearance.spacing.s : Appearance.spacing.xl
-    buttonRadius: Appearance.rounding.small
+    rightPadding: dense ? Appearance.spacing.m : compact ? Appearance.spacing.s : emphasized ? Appearance.spacing.lg : Appearance.spacing.xl
+    buttonRadius: emphasized ? Appearance.rounding.normal : Appearance.rounding.small
     opacity: 1
 
     pointingHandCursor: interactive
@@ -80,8 +87,12 @@ RippleButton {
     buttonColor: hovered ? colBackgroundHover : colBackground
 
     contentItem: RowLayout {
-        spacing: root.dense ? Appearance.spacing.m : root.compact ? Appearance.spacing.s : Appearance.spacing.lg
+        spacing: root.dense || root.emphasized ? Appearance.spacing.m : root.compact ? Appearance.spacing.s : Appearance.spacing.lg
 
+        RowLayout {
+            id: leadingSlot
+            visible: children.length > 0
+        }
         Item {
             visible: root.hasLeading
             implicitWidth: Math.max(leadingSymbol.visible ? leadingSymbol.implicitWidth : 0,
@@ -146,7 +157,9 @@ RippleButton {
                     text: root.text
                     textFormat: root.textFormat
                     color: root.headlineColor
-                    font.pixelSize: root.dense ? Appearance.font.pixelSize.smallie : Appearance.font.pixelSize.normal
+                    font.pixelSize: root.dense ? Appearance.font.pixelSize.smallie
+                        : root.emphasized ? Appearance.font.pixelSize.small : Appearance.font.pixelSize.normal
+                    font.variableAxes: root.emphasized ? Appearance.font.variableAxes.title : Appearance.font.variableAxes.main
                     font.family: root.monospace ? Appearance.font.family.monospace : Appearance.font.family.main
                     elide: Text.ElideRight
                 }
@@ -156,7 +169,7 @@ RippleButton {
                 visible: root.supportingText.length > 0
                 text: root.supportingText
                 color: root.supportingColor
-                font.pixelSize: root.dense ? Appearance.font.pixelSize.smaller : Appearance.font.pixelSize.smallie
+                font.pixelSize: root.dense || root.emphasized ? Appearance.font.pixelSize.smaller : Appearance.font.pixelSize.smallie
                 elide: Text.ElideRight
             }
             ColumnLayout {

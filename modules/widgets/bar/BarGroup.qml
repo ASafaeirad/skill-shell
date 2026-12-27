@@ -8,6 +8,8 @@ Item {
     id: root
     property real padding: 5
     property bool shimmer: false
+    // The group's popup is open
+    property bool active: false
     implicitWidth: gridLayout.implicitWidth + padding * 2
     implicitHeight: Appearance.sizes.baseBarHeight
     default property alias items: gridLayout.children
@@ -19,8 +21,13 @@ Item {
             topMargin: Appearance.spacing.s
             bottomMargin: Appearance.spacing.s
         }
-        color: Config.options?.bar.borderless ? "transparent" : Appearance.colors.colLayer1
+        color: Config.options?.bar.borderless ? "transparent"
+            : root.active ? Appearance.colors.colSecondaryContainer : Appearance.colors.colLayer1
         radius: Appearance.rounding.small
+
+        Behavior on color {
+            animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+        }
     }
 
     GridLayout {

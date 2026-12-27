@@ -991,6 +991,8 @@ modules/common/widgets/WindowDialogSectionHeader.qml
 modules/common/widgets/WindowDialogSlider.qml
 modules/common/widgets/WindowDialogTitle.qml
 modules/settings/FansConfig.qml
+modules/widgets/bar/AiUsageAgentsCard.qml
+modules/widgets/bar/AiUsageLimit.qml
 modules/widgets/bar/AiUsagePopup.qml
 modules/widgets/bar/AiUsageWidget.qml
 modules/widgets/bar/BarContent.qml
@@ -1037,6 +1039,11 @@ modules/widgets/polkit/Polkit.qml
 modules/widgets/polkit/PolkitContent.qml
 modules/widgets/mediaGrabber/MediaGrabber.qml
 modules/widgets/mediaGrabber/MediaGrabberContent.qml
+modules/widgets/agentCenter/AgentCenter.qml
+modules/widgets/agentCenter/AgentCenterContent.qml
+modules/widgets/agentCenter/AgentSessionCard.qml
+modules/widgets/agentCenter/AgentStateTile.qml
+modules/widgets/agentCenter/AgentActionButton.qml
 modules/widgets/diskCleaner/DiskCleaner.qml
 modules/widgets/diskCleaner/DiskCleanerContent.qml
 modules/widgets/diskCleaner/DiskCleanerDetails.qml
@@ -1151,9 +1158,11 @@ modules/widgets/background/Background.qml`
         IconCircularProgress:
           "Stroke-only circular progress variant with clockwise depletion, a theme-aware remainder track, and an optional centered Material Symbol.",
         AiUsagePopup:
-          "Two-column Claude and Codex usage panel with five-hour and seven-day limit rings, reset times, and sync state.",
+          "Interactive popover with a card per AI provider: each limit window's remaining share, even-pace mark, reset time and projected outlook, plus sync and a row that opens Agent Center.",
+        AiUsageLimit: "One provider in the bar: its tightest limit, or when a used-up one is back.",
+        AiUsageAgentsCard: "Row in the AI usage popover that sums up the agents and opens Agent Center.",
         AiUsageWidget:
-          "Two labeled Claude and Codex limit rings with a shimmer during sync, manual sync on left-click, and persistent automatic-refresh pause on right-click.",
+          "Open agent count with an attention indicator, which opens Agent Center, and the tightest Claude and Codex limits with a shimmer during sync, manual sync on left-click, and persistent automatic-refresh pause on right-click.",
         HoverDelay:
           "Reusable hover timer that becomes ready after 300 ms and resets when the pointer leaves.",
         ClockWidgetPopup:
@@ -1234,6 +1243,11 @@ modules/widgets/background/Background.qml`
           "yt-dlp media grabber overlay with IPC toggle, open, close and grab(url) plus a global shortcut; opening the idle widget fills its link field from a clipboard HTTP(S) URL, which then fetches on its own, closing resets the form, and active downloads finish in the YtDlp service after it closes.",
         MediaGrabberContent:
           "Media grabber card with an always-present link field that auto-fetches once the link settles and only once the field holds a link, a status chip for paste, not-a-link, fetching, platform, saved and unsupported, an inline error banner, thumbnail and title summary, video or audio format toggle with the site\u2019s real qualities and size estimates, a download action with the estimated size, a thick wavy progress line on a thin track with transferred bytes, speed and cancel, a saved state with show-in-folder, copy-path and new actions, a retry action for failed downloads, and a per-view keyboard hint footer.",
+        AgentCenter: "Agent Center opens from Super+A, the AI usage widget or @ in search.",
+        AgentCenterContent: "Live session list, most urgent first, with a one-line summary, one expanded session at a time and an empty state that opens a terminal.",
+        AgentSessionCard: "Session row with task title, state and time that expands to its note, queued choices, go-to, diff, folder and confirmed end actions, nested desktop controls and resource use.",
+        AgentStateTile: "Icon tile for what an agent session is doing: needs you, working, paused by limit, failed, finished or idle.",
+        AgentActionButton: "Button sized for an agent session's action rows.",
         DiskCleaner:
           "Disk Cleaner overlay with IPC toggle, open, close and scan plus a global shortcut; scans reclaimable space through the DiskCleanerService when opened and keeps the result for ten minutes.",
         DiskCleanerContent:
@@ -1326,7 +1340,7 @@ modules/widgets/background/Background.qml`
         if (path.includes("/common/m3/")) return "Material 3";
         if (path.includes("/settings/")) return "Settings";
         if (path.includes("/widgets/background/")) return "Background";
-        if (path.includes("/widgets/pass/") || path.includes("/widgets/pinentry/") || path.includes("/widgets/polkit/") || path.includes("/widgets/mediaGrabber/") || path.includes("/widgets/processExplorer/") || path.includes("/widgets/diskCleaner/")) return "Panel widgets";
+        if (path.includes("/widgets/agentCenter/") || path.includes("/widgets/pass/") || path.includes("/widgets/pinentry/") || path.includes("/widgets/polkit/") || path.includes("/widgets/mediaGrabber/") || path.includes("/widgets/processExplorer/") || path.includes("/widgets/diskCleaner/")) return "Panel widgets";
         if (path.includes("/widgetCanvas/")) return "Canvas";
         if (path.includes("/shapes/")) return "Shape lab";
         return "Common toolkit";
