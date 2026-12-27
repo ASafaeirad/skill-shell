@@ -12,9 +12,9 @@ My Personal shell for Hyprland on Arch Linux.
     </td>
     <td>
       <strong>AI Usage Limits</strong><br>
-      <img src="docs/screenshots/ai-usage-limits.png" alt="Five-hour and seven-day usage limits for Claude and Codex" width="320">
+      <img src="docs/screenshots/ai-usage-limits.png" alt="AI limits popover with remaining usage, pace and reset times for Claude and Codex" width="320">
     </td>
-    <td rowspan="3" valign="top">
+    <td rowspan="4" valign="top">
       <strong>Side Panel</strong><br>
       <img src="docs/screenshots/side-panel.png" alt="Side panel with quick toggles, notifications, and a calendar" width="190">
     </td>
@@ -37,6 +37,12 @@ My Personal shell for Hyprland on Arch Linux.
     <td>
       <strong>Design System</strong><br>
       <img src="docs/screenshots/design-system.png" alt="Material 3 explorer showing chip variants and live controls" width="320">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <strong>Agent Center</strong><br>
+      <img src="docs/screenshots/agent-center.png" alt="Agent Center listing coding agent sessions, with the one that needs an answer expanded" width="650">
     </td>
   </tr>
 </table>
