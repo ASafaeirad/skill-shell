@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
 """Agent Center's view of `agentctl list`, plus the actions its rows offer.
 
-  sessions.py list            agentctl's rows with title, surface and canEnd added
+  sessions.py list            agentctl's rows with title, surface and canEnd added,
+                              plus T3 Code threads that worked in the last 24 hours
   sessions.py changes DIR     uncommitted work in DIR as {repo, files, added, removed}
   sessions.py focus NAME      raise the window the session lives in
   sessions.py end NAME        ask the session's own process to exit
 
 Titles come from the thread names both CLIs publish next to their state
-(Codex's session_index.jsonl, Claude's sessions/<pid>.json). Transcripts and
-prompts are never read.
+(Codex's session_index.jsonl, Claude's sessions/<pid>.json) and from T3 Code's
+thread list, opened read-only. Transcripts and prompts are never read.
 """
 
 import json
 import os
 import signal
+import sqlite3
 import subprocess
 import sys
+import time
+from contextlib import closing
+from datetime import datetime, timezone
 from pathlib import Path
 
 HOME = Path.home()
@@ -23,6 +28,36 @@ CODEX = Path(os.environ.get("CODEX_HOME") or HOME / ".codex")
 CLAUDE = Path(os.environ.get("CLAUDE_CONFIG_DIR") or HOME / ".claude")
 T3_CLASS = "com.t3tools.T3Code"
 PROC = Path("/proc")
+T3_STATE = (
+    Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+    / "t3/userdata/statev2.sqlite"
+)
+RECENT = 24 * 3600
+T3_STATES = {
+    "completed": "Finished",
+    "failed": "Failed",
+    "interrupted": "Interrupted",
+    "cancelled": "Interrupted",
+}
+STOPPED = {*T3_STATES.values(), "Ended"}
+T3_THREADS = """
+    SELECT json_extract(p.payload_json, '$.nativeThreadRef.nativeId') AS native,
+           p.driver, t.thread_id, t.title, t.payload_json AS thread, j.title AS project,
+           j.workspace_root AS root
+    FROM orchestration_v2_projection_provider_threads p
+    JOIN orchestration_v2_projection_threads t USING (thread_id)
+    LEFT JOIN projection_projects j ON j.project_id = t.project_id
+    WHERE t.deleted_at IS NULL
+      AND (p.updated_at >= :since OR native IN (SELECT value FROM json_each(:natives)))
+"""
+T3_RUNS = """
+    SELECT thread_id, status, completed_at AS completed,
+           json_extract(payload_json, '$.startedAt') AS started
+    FROM orchestration_v2_projection_runs
+    WHERE thread_id IN (SELECT value FROM json_each(:threads))
+      AND started IS NOT NULL AND status != 'rolled_back'
+    ORDER BY ordinal
+"""
 
 
 def output(*args):
@@ -83,6 +118,104 @@ def codex_processes():
     return found
 
 
+def seconds(text):
+    return datetime.fromisoformat(text).timestamp() if text else 0
+
+
+def t3_threads(natives, since, path=T3_STATE):
+    """T3 Code's threads by native session id, or None when its state can't be read."""
+    if not path.is_file():
+        return None
+    try:
+        with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, timeout=1)) as db:
+            db.row_factory = sqlite3.Row
+            stamp = datetime.fromtimestamp(since, timezone.utc).isoformat()
+            found = db.execute(
+                T3_THREADS, {"since": stamp, "natives": json.dumps(natives)}
+            ).fetchall()
+            ids = json.dumps([row["thread_id"] for row in found])
+            runs = {}
+            for run in db.execute(T3_RUNS, {"threads": ids}):
+                runs.setdefault(run["thread_id"], []).append(run)
+        return {
+            row["native"]: t3_thread(row, runs.get(row["thread_id"], []), since)
+            for row in found
+            if row["native"]
+        }
+    except (sqlite3.Error, ValueError, KeyError, TypeError, AttributeError):
+        return None  # T3 Code owns this schema and may change it
+
+
+def t3_thread(row, runs, since):
+    thread = json.loads(row["thread"])
+    last = runs[-1] if runs else None
+    recent = [r for r in runs if r["completed"] and seconds(r["completed"]) >= since]
+    pulls = thread.get("pullRequests") or []
+    return {
+        "title": row["title"] or "",
+        "project": row["project"] or "",
+        "branch": thread.get("branch") or "",
+        "cwd": thread.get("worktreePath") or row["root"] or "",
+        "provider": "Claude" if row["driver"].startswith("claude") else row["driver"].title(),
+        "child": bool((thread.get("lineage") or {}).get("parentThreadId")),
+        "pull": {"number": pulls[-1]["number"], "url": pulls[-1]["url"]} if pulls else None,
+        "viewed": max(seconds(thread.get("lastVisitedAt")), seconds(thread.get("settledAt"))),
+        "status": last["status"] if last else "",
+        "completed": seconds(last["completed"]) if last else 0,
+        "took": seconds(last["completed"]) - seconds(last["started"])
+        if last and last["completed"]
+        else 0,
+        "turns": len(recent),
+        "worked": sum(seconds(r["completed"]) - seconds(r["started"]) for r in recent),
+    }
+
+
+def add_t3(rows, threads, since):
+    """Describe T3 rows by their thread and append the threads agentctl has dropped."""
+    kept = []
+    for row in rows:
+        thread = threads.get(row.get("providerSession") or row["name"])
+        if thread:
+            row.update(
+                {k: thread[k] for k in ("branch", "pull", "took", "turns", "worked")},
+                title=thread["title"] or row["title"],
+                project=thread["project"] or row.get("project", ""),
+            )
+            if row.get("state") in STOPPED:
+                row["seen"] = thread["viewed"] >= (thread["completed"] or row["updated"])
+        elif (
+            in_t3(row)
+            and row.get("state") in STOPPED
+            and not (row.get("box") or row.get("requests"))
+        ):
+            continue  # one of T3 Code's own short helper calls, not a thread
+        kept.append(row)
+    listed = {row.get("providerSession") or row["name"] for row in kept}
+    for native, thread in threads.items():
+        state = T3_STATES.get(thread["status"])
+        if native in listed or thread["child"] or not state or thread["completed"] < since:
+            continue
+        kept.append(
+            {
+                **{k: thread[k] for k in ("title", "project", "branch", "provider")},
+                **{k: thread[k] for k in ("pull", "took", "turns", "worked")},
+                "name": native,
+                "providerSession": native,
+                "cwd": thread["cwd"] if os.path.isdir(thread["cwd"]) else "",
+                "scope": "",
+                "state": state,
+                "updated": thread["completed"],
+                "seen": thread["viewed"] >= thread["completed"],
+                "requests": [],
+                "box": False,
+                "pid": None,
+                "surface": "t3",
+                "canEnd": False,
+            }
+        )
+    return kept
+
+
 def in_t3(row):
     return "/app-t3code" in (row.get("scope") or "")
 
@@ -113,7 +246,10 @@ def enrich(rows, titles, claude, codex):
 
 def sessions():
     rows = json.loads(output("agentctl", "list", "--json"))
-    return enrich(rows, codex_titles(), claude_sessions(), codex_processes())
+    rows = enrich(rows, codex_titles(), claude_sessions(), codex_processes())
+    since = time.time() - RECENT
+    threads = t3_threads([r.get("providerSession") or r["name"] for r in rows], since)
+    return rows if threads is None else add_t3(rows, threads, since)
 
 
 def find(name):

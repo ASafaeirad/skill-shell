@@ -19,21 +19,21 @@ M3.Card {
     readonly property int leading: AgentSessions.count(kind)
     readonly property string headline: {
         if (!lead)
-            return "No agents running";
+            return AgentSessions.earlier.length ? "All caught up" : "No agents running";
         const noun = leading === 1 ? "1 agent" : `${leading} agents`;
         const words = {
             ask: leading === 1 ? "needs you" : "need you",
             work: "working",
             limit: "paused by limit",
             failed: "failed",
-            done: "finished",
+            done: "to review",
             idle: "idle"
         };
         return `${noun} ${words[kind]}`;
     }
     readonly property string details: {
         if (!lead)
-            return "Start one in any terminal";
+            return AgentSessions.recap() || "Start one in any terminal";
         const more = AgentSessions.sessions.length - 1;
         return `${lead.project} · ${lead.provider}${more > 0 ? `, ${more} more open` : ""}`;
     }

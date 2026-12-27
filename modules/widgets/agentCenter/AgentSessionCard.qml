@@ -47,6 +47,17 @@ M3.Card {
         return {text: root.kind === "work" ? "Working in" : "Folder", code: root.shortCwd};
     }
 
+    readonly property string workText: {
+        const s = root.session;
+        const took = s.took ? `Last turn took ${root.shortDuration(s.took)}` : "";
+        const day = s.turns > 1 ? `${s.turns} turns, ${root.shortDuration(s.worked)} of work in 24 hours` : "";
+        return [took, day].filter(Boolean).join(" · ");
+    }
+
+    function shortDuration(seconds): string {
+        return seconds < 60 ? `${Math.max(1, Math.round(seconds))} s` : AiUsage.durationText(seconds);
+    }
+
     tone: "high"
     shape: "large"
     padding: 0
@@ -100,7 +111,7 @@ M3.Card {
                     case "failed":
                         return Appearance.colors.colError;
                     case "done":
-                        return Appearance.m3colors.m3success;
+                        return root.session.seen ? Appearance.colors.colOnSurface : Appearance.m3colors.m3success;
                     default:
                         return Appearance.colors.colOnSurface;
                     }
@@ -157,6 +168,15 @@ M3.Card {
                         family: Appearance.font.family.monospace
                         pixelSize: Appearance.font.pixelSize.smallie
                     }
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    text: root.workText
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    color: Appearance.colors.colSubtext
+                    font.pixelSize: Appearance.font.pixelSize.smaller
                 }
                 M3.LinearProgressIndicator {
                     Layout.fillWidth: true
@@ -268,6 +288,16 @@ M3.Card {
                     text: "Diff"
                     trailingText: root.changes?.added || root.changes?.removed ? `+${root.changes.added} −${root.changes.removed}` : ""
                     onClicked: root.openTerminal(["git", "-C", root.session.cwd, "diff", "--no-ext-diff", "HEAD"])
+                }
+                AgentActionButton {
+                    visible: !!root.session.pull
+                    variant: "tonal"
+                    materialIcon: "merge"
+                    text: `PR #${root.session.pull?.number ?? ""}`
+                    onClicked: {
+                        Quickshell.execDetached(["xdg-open", root.session.pull.url]);
+                        root.closeRequested();
+                    }
                 }
                 AgentActionButton {
                     visible: !!root.session.cwd

@@ -15,7 +15,12 @@ Singleton {
     id: root
 
     property bool active: false
-    property var sessions: []
+    // Set in one go, so a session that moves between the two lists below never drops out
+    property var everySession: []
+    // Sessions that are busy, waiting, or stopped with a result not looked at yet
+    readonly property var sessions: root.everySession.filter(s => !s.earlier)
+    // Stopped sessions already looked at, newest first, up to a day old
+    readonly property var earlier: root.everySession.filter(s => s.earlier)
     property string error: ""
     property double sampledAt: 0
     // Uncommitted work by folder: { repo, files, added, removed }
@@ -96,6 +101,8 @@ Singleton {
             return "Paused by limit";
         case "work":
             return session.state === "Manual control" ? session.state : "Working";
+        case "done":
+            return session.seen ? "Finished" : "To review";
         default:
             return session.state ?? "";
         }
@@ -113,12 +120,22 @@ Singleton {
 
     // "1 needs you · 2 working"
     function summary(): string {
-        const words = {ask: "needs you", work: "working", limit: "paused", failed: "failed", done: "finished", idle: "idle"};
+        const words = {ask: "needs you", work: "working", limit: "paused", failed: "failed", done: "to review", idle: "idle"};
         const parts = root.kindOrder.map(kind => {
             const n = root.count(kind);
             return n ? `${n} ${kind === "ask" && n > 1 ? "need you" : words[kind]}` : "";
         }).filter(Boolean);
-        return parts.length ? parts.join(" · ") : "Nothing running";
+        return parts.length ? parts.join(" · ") : root.earlier.length ? "All caught up" : "Nothing running";
+    }
+
+    // Work T3 Code recorded over the last 24 hours. Terminal sessions keep no such record.
+    function recap(): string {
+        let turns = 0, worked = 0;
+        for (const row of root.everySession) {
+            turns += row.turns ?? 0;
+            worked += row.worked ?? 0;
+        }
+        return turns ? `${turns} T3 Code ${turns === 1 ? "turn" : "turns"}, ${AiUsage.durationText(worked)} of work in 24 hours` : "";
     }
 
     function titleOf(session): string {
@@ -126,21 +143,23 @@ Singleton {
     }
 
     function whereOf(session): string {
-        return [session.title ? session.project : "", session.provider].filter(Boolean).join(" · ");
+        const branch = ["main", "master"].includes(session.branch) ? "" : session.branch;
+        return [session.title ? session.project : "", branch, session.provider].filter(Boolean).join(" · ");
     }
 
     function update(data): void {
         const now = Date.now();
         const rows = JSON.parse(data).filter(row => (row.state !== "Ended" || row.box) && root.ended[row.name] !== (row.updated ?? 0));
         for (const row of rows) {
-            const previous = sessions.find(s => s.name === row.name && s.scope === row.scope);
+            const previous = root.everySession.find(s => s.name === row.name && s.scope === row.scope);
             if (previous?.cpuUsec !== undefined && row.cpuUsec >= previous.cpuUsec && now > sampledAt)
                 row.cpu = Math.round((row.cpuUsec - previous.cpuUsec) / (10 * (now - sampledAt)));
             row.kind = root.kindOf(row);
+            row.earlier = row.seen === true && ["done", "failed", "idle"].includes(row.kind);
         }
         rows.sort((a, b) => root.kindOrder.indexOf(a.kind) - root.kindOrder.indexOf(b.kind) || (b.updated ?? 0) - (a.updated ?? 0));
         root.sampledAt = now;
-        root.sessions = rows;
+        root.everySession = rows.filter(row => !row.earlier).concat(rows.filter(row => row.earlier).sort((a, b) => b.updated - a.updated));
         if (root.error === root.sampleError)
             root.error = "";
     }
@@ -187,7 +206,7 @@ Singleton {
             if (exitCode === 0 && action.ending) {
                 const name = action.ending.name;
                 root.ended = Object.assign({}, root.ended, {[name]: action.ending.updated ?? 0});
-                root.sessions = root.sessions.filter(s => s.name !== name);
+                root.everySession = root.everySession.filter(s => s.name !== name);
             }
             action.ending = null;
             root.refresh();

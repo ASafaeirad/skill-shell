@@ -13,7 +13,7 @@ M3.DialogCard {
 
     // The session to open on; empty opens on the most urgent one.
     required property string selection
-    readonly property var rows: AgentSessions.sessions
+    readonly property var rows: AgentSessions.everySession
     // The expanded row by name. undefined until there is a row to pick, null when
     // the user collapsed it; pinned so a reorder doesn't move it.
     property var expandedName: undefined
@@ -25,8 +25,9 @@ M3.DialogCard {
     function settle(): void {
         if (root.expandedName !== undefined && root.expandedName !== null && !root.expandedSession)
             root.expandedName = undefined;
-        if (root.expandedName === undefined && root.rows.length)
-            root.expandedName = (root.rows.find(s => s.name === root.selection) ?? root.rows[0]).name;
+        // Sessions already looked at stay folded unless one was asked for.
+        if (root.expandedName === undefined)
+            root.expandedName = (root.rows.find(s => s.name === root.selection) ?? root.rows.find(s => !s.earlier))?.name;
         if (!root.rows.some(s => s.name === root.endingName))
             root.endingName = "";
     }
@@ -96,7 +97,7 @@ M3.DialogCard {
                 }
                 StyledText {
                     Layout.fillWidth: true
-                    text: AgentSessions.error || AgentSessions.summary()
+                    text: AgentSessions.error || [AgentSessions.summary(), AgentSessions.recap()].filter(Boolean).join(" · ")
                     color: AgentSessions.error ? Appearance.colors.colError : Appearance.colors.colSubtext
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
@@ -172,29 +173,43 @@ M3.DialogCard {
                 Repeater {
                     model: root.rows.length
 
-                    delegate: AgentSessionCard {
+                    delegate: ColumnLayout {
+                        id: slot
                         required property int index
 
                         Layout.fillWidth: true
-                        session: root.rows[index] ?? ({})
-                        expanded: session.name !== undefined && session.name === root.expandedName
-                        confirmingEnd: expanded && session.name === root.endingName
-                        onToggled: {
-                            root.endingName = "";
-                            root.expandedName = expanded ? null : session.name;
+                        spacing: Appearance.spacing.s
+
+                        StyledText {
+                            Layout.leftMargin: Appearance.spacing.xs
+                            Layout.topMargin: slot.index > 0 ? Appearance.spacing.s : 0
+                            visible: slot.index === AgentSessions.sessions.length
+                            text: "Earlier"
+                            color: Appearance.colors.colSubtext
+                            font.pixelSize: Appearance.font.pixelSize.smaller
                         }
-                        onEndRequested: root.endingName = session.name
-                        onEndCancelled: root.endingName = ""
-                        onEndConfirmed: {
-                            const target = root.rows.find(s => s.name === root.endingName);
-                            root.endingName = "";
-                            if (target)
-                                AgentSessions.endSession(target);
-                        }
-                        onCloseRequested: root.closeRequested()
-                        onFocusEntered: {
-                            const top = Math.min(scroll.contentY, y);
-                            scroll.contentY = Math.max(top, Math.min(y, y + height - scroll.height));
+                        AgentSessionCard {
+                            Layout.fillWidth: true
+                            session: root.rows[slot.index] ?? ({})
+                            expanded: session.name !== undefined && session.name === root.expandedName
+                            confirmingEnd: expanded && session.name === root.endingName
+                            onToggled: {
+                                root.endingName = "";
+                                root.expandedName = expanded ? null : session.name;
+                            }
+                            onEndRequested: root.endingName = session.name
+                            onEndCancelled: root.endingName = ""
+                            onEndConfirmed: {
+                                const target = root.rows.find(s => s.name === root.endingName);
+                                root.endingName = "";
+                                if (target)
+                                    AgentSessions.endSession(target);
+                            }
+                            onCloseRequested: root.closeRequested()
+                            onFocusEntered: {
+                                const top = Math.min(scroll.contentY, slot.y);
+                                scroll.contentY = Math.max(top, Math.min(slot.y, slot.y + slot.height - scroll.height));
+                            }
                         }
                     }
                 }

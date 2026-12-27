@@ -41,7 +41,7 @@ QtObject {
                 const make = props => resultComp ? resultComp.createObject(null, props) : root.createResult(props);
                 const term = root.strip(query).trim().toLowerCase();
                 const entries = [{ name: "", label: "Agent Center" }];
-                for (const row of AgentSessions.sessions)
+                for (const row of AgentSessions.everySession)
                     entries.push({name: row.name, label: [row.title, row.project, row.provider, row.state, row.name].filter(Boolean).join(" · ")});
                 return entries.filter(entry => entry.label.toLowerCase().includes(term)).map(entry => make({
                     name: entry.label,

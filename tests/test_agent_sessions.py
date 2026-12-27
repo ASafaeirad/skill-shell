@@ -1,9 +1,11 @@
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 SCRIPT = Path(__file__).parents[1] / "scripts/agents/sessions.py"
@@ -23,6 +25,7 @@ class AgentSessionsTest(unittest.TestCase):
             **os.environ,
             "CODEX_HOME": str(self.root),
             "CLAUDE_CONFIG_DIR": str(self.root),
+            "XDG_DATA_HOME": str(self.root),
             "PATH": f"{self.root}:{os.environ['PATH']}",
         }
         rows = [
@@ -73,6 +76,53 @@ class AgentSessionsTest(unittest.TestCase):
         self.stub("hyprctl", '[{"class":"com.t3tools.T3Code","address":"0xabc","pid":1}]')
         self.assertEqual(self.call("focus", "x1").returncode, 0)
         self.assertIn('hl.dsp.focus({window = "address:0xabc"})', (self.root / "hyprctl.log").read_text())
+
+    def t3_state(self, *threads):
+        """Each thread: native id, minutes since it finished, minutes since it was opened."""
+        path = self.root / "t3/userdata/statev2.sqlite"
+        path.parent.mkdir(parents=True)
+        db = sqlite3.connect(path)
+        db.executescript("""
+            CREATE TABLE orchestration_v2_projection_provider_threads (thread_id, driver, updated_at, payload_json);
+            CREATE TABLE orchestration_v2_projection_threads (thread_id, project_id, title, deleted_at, payload_json);
+            CREATE TABLE orchestration_v2_projection_runs (thread_id, ordinal, status, completed_at, payload_json);
+            CREATE TABLE projection_projects (project_id, title, workspace_root);
+            INSERT INTO projection_projects VALUES ('p', 'Shell', '/');
+        """)
+
+        def ago(minutes):
+            return (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat()
+
+        for native, done, opened in threads:
+            ref = json.dumps({"nativeThreadRef": {"nativeId": native}})
+            thread = json.dumps({"branch": "fix", "lastVisitedAt": ago(opened), "settledAt": None})
+            run = json.dumps({"startedAt": ago(done + 2)})
+            db.execute("INSERT INTO orchestration_v2_projection_provider_threads VALUES (?,?,?,?)", (native, "codex", ago(done), ref))
+            db.execute("INSERT INTO orchestration_v2_projection_threads VALUES (?,?,?,?,?)", (native, "p", f"T {native}", None, thread))
+            db.execute("INSERT INTO orchestration_v2_projection_runs VALUES (?,?,?,?,?)", (native, 1, "completed", ago(done), run))
+        db.commit()
+        db.close()
+
+    def test_t3_threads(self):
+        row = {"provider": "Codex", "scope": T3, "cwd": "/x", "project": "t3-hash", "requests": [], "updated": 1}
+        self.stub("agentctl", json.dumps([
+            {**row, "name": "real", "state": "Finished"},
+            {**row, "name": "helper", "state": "Interrupted"},
+            {**row, "name": "new", "state": "Working"},
+            {**row, "name": "asks", "state": "Interrupted", "requests": [{}]},
+        ]))
+        self.t3_state(("real", 5, 9), ("past", 60, 1), ("old", 3000, 1))
+        rows = self.rows()
+        self.assertEqual(set(rows), {"real", "new", "asks", "past"})
+        real, past = rows["real"], rows["past"]
+        self.assertEqual((real["title"], real["project"], real["branch"], real["seen"]), ("T real", "Shell", "fix", False))
+        self.assertEqual((past["state"], past["seen"], past["surface"], past["turns"], round(past["took"])), ("Finished", True, "t3", 1, 120))
+
+    def test_unreadable_t3_state_changes_nothing(self):
+        path = self.root / "t3/userdata/statev2.sqlite"
+        path.parent.mkdir(parents=True)
+        path.write_text("not a database, but long enough to be read as one" * 20)
+        self.assertEqual(set(self.rows()), {"c1", "x1"})
 
     def test_changes(self):
         repo = self.root / "repo"
