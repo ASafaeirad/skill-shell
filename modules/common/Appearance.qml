@@ -460,6 +460,13 @@ Singleton {
         property real processExplorerSparklineWidth: 170
         property real processExplorerSparklineHeight: 56
         property real processExplorerSignalDialogWidth: 380
+        property real agentCenterWidth: 770
+        property real agentCenterMaxHeight: 660
+        property real agentTileSize: 40
+        property real aiUsagePopoverWidth: 440
+        property real aiUsageFigureWidth: 88
+        property real aiUsageBarHeight: 8
+        property real aiUsagePaceMarkHeight: 14
         property real diskCleanerWidth: 760
         property real diskCleanerHeight: 660
         property real diskCleanerRingSize: 88

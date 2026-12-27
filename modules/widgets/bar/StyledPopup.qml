@@ -26,7 +26,35 @@ LazyLoader {
         hovered: root.hoverTarget?.containsMouse ?? false
     }
 
-    active: hoverDelay.ready
+    // Keeps the popup open while the pointer is on it, for popups with controls.
+    // The grace period covers the gap between the bar and the popup.
+    property bool interactive: false
+    property bool popupHovered: false
+    property bool held: false
+    readonly property bool engaged: hoverDelay.ready || popupHovered
+    property Timer closeGrace: Timer {
+        interval: Appearance.animation.hoverOpenDelay
+        onTriggered: root.held = false
+    }
+
+    function dismiss(): void {
+        root.closeGrace.stop();
+        root.popupHovered = false;
+        root.held = false;
+    }
+
+    onEngagedChanged: {
+        if (!root.interactive)
+            return;
+        if (root.engaged) {
+            root.closeGrace.stop();
+            root.held = true;
+        } else if (root.held) {
+            root.closeGrace.restart();
+        }
+    }
+
+    active: hoverDelay.ready || held
 
     component: PanelWindow {
         id: popupWindow
@@ -93,6 +121,11 @@ LazyLoader {
             radius: root.backgroundRadius
             clip: root.clipContent
             children: [root.contentItem]
+
+            HoverHandler {
+                enabled: root.interactive
+                onHoveredChanged: root.popupHovered = hovered
+            }
 
             border.width: 1
             border.color: Appearance.colors.colLayer0Border

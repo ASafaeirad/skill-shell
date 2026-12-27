@@ -17,7 +17,8 @@ QtObject {
         App,
         Clipboard,
         Emojis,
-        Web
+        Web,
+        Agent
     }
 
     readonly property var defaultRecord: ({
@@ -30,6 +31,28 @@ QtObject {
     })
 
     readonly property var prefixes: [
+        {
+            character: "@",
+            prefix: "@",
+            kind: SearchPrefixes.PrefixKind.Agent,
+            icon: "smart_toy",
+            shape: MaterialShape.Shape.Pill,
+            provider: (query, resultComp, ctx) => {
+                const make = props => resultComp ? resultComp.createObject(null, props) : root.createResult(props);
+                const term = root.strip(query).trim().toLowerCase();
+                const entries = [{ name: "", label: "Agent Center" }];
+                for (const row of AgentSessions.sessions)
+                    entries.push({name: row.name, label: [row.title, row.project, row.provider, row.state, row.name].filter(Boolean).join(" · ")});
+                return entries.filter(entry => entry.label.toLowerCase().includes(term)).map(entry => make({
+                    name: entry.label,
+                    type: "Agent",
+                    verb: "Open",
+                    iconName: "smart_toy",
+                    iconType: LauncherSearchResult.IconType.Material,
+                    execute: () => Qt.callLater(() => AgentSessions.showSession(entry.name))
+                }));
+            }
+        },
         {
             character: "?",
             prefix: "?",

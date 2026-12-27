@@ -98,10 +98,106 @@ Singleton {
         return remaining === null ? "--" : `${remaining}%`;
     }
 
-    function resetText(window) {
-        if (!window?.resetsAt)
-            return "Unknown";
-        return Qt.formatDateTime(new Date(window.resetsAt * 1000), "ddd HH:mm");
+    // The windows a provider reported. Codex can put its weekly window in the
+    // first slot, so go by each window's own duration, not the slot it is in.
+    function windowsOf(provider) {
+        return [provider?.fiveHour, provider?.sevenDay].filter(w => root.remainingPercent(w, w) !== null);
+    }
+
+    function isExpired(window) {
+        return !!window?.resetsAt && root.nowSeconds >= window.resetsAt;
+    }
+
+    // When a used-up provider works again, in epoch seconds; 0 when it isn't used up.
+    function limitedUntil(provider) {
+        const spent = root.windowsOf(provider).filter(w => !root.isExpired(w) && w.resetsAt && root.remainingPercent(w, w) === 0);
+        return Math.max(0, ...spent.map(w => w.resetsAt));
+    }
+
+    function clockText(seconds) {
+        const date = new Date(seconds * 1000);
+        const today = date.toDateString() === new Date(root.nowSeconds * 1000).toDateString();
+        return Qt.formatDateTime(date, today ? "HH:mm" : "ddd HH:mm");
+    }
+
+    function durationText(seconds) {
+        const minutes = Math.max(1, Math.floor(seconds / 60));
+        if (minutes < 60)
+            return `${minutes} min`;
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24)
+            return minutes % 60 ? `${hours}h ${minutes % 60}m` : `${hours}h`;
+        return `${Math.floor(hours / 24)}d`;
+    }
+
+    function windowLabel(window) {
+        const minutes = window.windowDurationMins ?? 0;
+        return minutes === 10080 ? "Weekly" : minutes === 1440 ? "Daily" : minutes > 0 ? `${Math.round(minutes / 60)}-hour` : "Limit";
+    }
+
+    /**
+     * One limit window, ready to show.
+     * pace: the share of the window still ahead (0-1), where an even spend would
+     * leave the bar; -1 when there is none. The outlook extends the average rate
+     * so far, once enough of the window has passed for that to mean something.
+     */
+    function describeWindow(provider, window) {
+        const remaining = root.remainingPercent(window, window);
+        const used = 100 - remaining;
+        const duration = (window.windowDurationMins ?? 0) * 60;
+        const expired = root.isExpired(window);
+        const running = !!window.resetsAt && !expired;
+        const result = {
+            label: root.windowLabel(window),
+            remaining,
+            pace: -1,
+            when: "Starts with your next message",
+            outlook: "",
+            runsOut: false,
+            low: !expired && remaining <= 20
+        };
+        if (expired) {
+            result.when = `Reset ${root.clockText(window.resetsAt)}`;
+            result.outlook = "Updates on next sync";
+        } else if (running) {
+            const ahead = window.resetsAt - root.nowSeconds;
+            result.when = `${remaining === 0 ? "Back at" : "Resets"} ${root.clockText(window.resetsAt)}, in ${root.durationText(ahead)}`;
+            if (remaining > 0 && used > 0 && duration > 0) {
+                result.pace = Math.max(0, Math.min(1, ahead / duration));
+                const measuredAt = Math.min(provider.capturedAt, root.nowSeconds);
+                const elapsed = measuredAt - (window.resetsAt - duration);
+                if (elapsed >= duration * 0.05) {
+                    const leftAtReset = 100 - used * duration / elapsed;
+                    result.runsOut = leftAtReset <= 0;
+                    result.outlook = result.runsOut ? `Out by ~${root.clockText(measuredAt + remaining * elapsed / used)}`
+                        : `~${Math.round(leftAtReset)}% left at reset`;
+                }
+            }
+        } else if (used > 0) {
+            result.when = "Reset time unknown";
+        }
+        return result;
+    }
+
+    // One word for a provider: none | stale | limit | low | fast | ok
+    function health(provider) {
+        const windows = root.windowsOf(provider);
+        if (windows.length === 0)
+            return "none";
+        if (root.limitedUntil(provider))
+            return "limit";
+        if (root.isStale(provider))
+            return "stale";
+        const described = windows.map(w => root.describeWindow(provider, w));
+        return described.some(w => w.low) ? "low" : described.some(w => w.runsOut) ? "fast" : "ok";
+    }
+
+    // The bar's figure: the tightest window, or when a used-up provider is back.
+    function barText(provider) {
+        const until = root.limitedUntil(provider);
+        if (until)
+            return root.clockText(until);
+        return `${Math.min(...root.windowsOf(provider).map(w => root.remainingPercent(w, w)))}%`;
     }
 
     function ageText(provider) {

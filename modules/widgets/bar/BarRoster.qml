@@ -63,7 +63,11 @@ QtObject {
     property Component aiUsage: Component {
         Bar.BarGroup {
             shimmer: AiUsage.syncing
-            Bar.AiUsageWidget {}
+            active: aiUsageWidget.popupOpen
+
+            Bar.AiUsageWidget {
+                id: aiUsageWidget
+            }
         }
     }
 
