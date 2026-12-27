@@ -2,7 +2,7 @@ import QtQuick
 import qs.modules.common
 import qs.modules.common.widgets
 
-/** The icon tile that says what an agent session is doing, by AgentSessions kind. */
+/** The icon tile that says what an agent session is doing, by AgentSessions kind, or "none" for no session. */
 Rectangle {
     id: root
 
@@ -43,6 +43,8 @@ Rectangle {
                 return Appearance.colors.colOnPrimary;
             case "work":
                 return Appearance.colors.colOnSecondaryContainer;
+            case "none":
+                return Appearance.colors.colPrimary;
             case "limit":
             case "failed":
                 return Appearance.colors.colError;
