@@ -29,6 +29,10 @@ import qs.modules.common.widgets
  *   the above (a status tile).
  * emphasized: the item heads a section: a title-weight headline, quieter
  *   supporting text and the corners of a large card.
+ * expandable: the item opens and closes the content under it, and ends in a
+ *   chevron. Closed, the whole item takes hover, press and the keyboard focus
+ *   ring; open, only the chevron does, as the item is then part of a larger card.
+ * expanded: whether that content is showing. Controlled, like selected.
  * headlineLeadingData: small items drawn before the headline (a favicon).
  * supportingData: items drawn under the headline (an image preview); the item
  *   grows to fit them.
@@ -55,6 +59,8 @@ RippleButton {
     property bool compact: false
     property bool dense: false
     property bool emphasized: false
+    property bool expandable: false
+    property bool expanded: false
     property int density: 0
     default property alias trailingData: trailingSlot.data
     property alias leadingData: leadingSlot.data
@@ -66,7 +72,9 @@ RippleButton {
         : selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
     readonly property color supportingColor: !enabled ? ColorUtils.applyAlpha(Appearance.colors.colOnSurface, Appearance.stateLayer.disabledContent)
         : selected ? Appearance.colors.colOnSecondaryContainer
-        : emphasized ? Appearance.colors.colSubtext : Appearance.colors.colOnSurfaceVariant
+        : emphasized && !lifted ? Appearance.colors.colSubtext : Appearance.colors.colOnSurfaceVariant
+    readonly property bool chevronOnly: expandable && expanded
+    readonly property bool lifted: expandable && !expanded && (hovered || down)
     readonly property bool hasLeading: leadingIcon.length > 0 || leadingIconSource != "" || leadingText.length > 0
     readonly property real minimumHeight: (dense ? Appearance.sizes.m3ListItemDenseHeight
         : (supportingText.length > 0 || overline.length > 0) ? Appearance.sizes.m3ListItemTwoLineHeight
@@ -75,16 +83,20 @@ RippleButton {
 
     implicitHeight: Math.max(minimumHeight, (contentItem?.implicitHeight ?? 0) + topPadding + bottomPadding)
     leftPadding: dense ? Appearance.spacing.m : compact ? Appearance.spacing.s : Appearance.spacing.lg
-    rightPadding: dense ? Appearance.spacing.m : compact ? Appearance.spacing.s : emphasized ? Appearance.spacing.lg : Appearance.spacing.xl
+    rightPadding: dense ? Appearance.spacing.m : compact ? Appearance.spacing.s : expandable ? Appearance.spacing.m : emphasized ? Appearance.spacing.lg : Appearance.spacing.xl
     buttonRadius: emphasized ? Appearance.rounding.normal : Appearance.rounding.small
     opacity: 1
 
     pointingHandCursor: interactive
-    rippleEnabled: interactive
+    rippleEnabled: interactive && !expandable
+    borderWidth: visualFocus && expandable && !expanded ? Appearance.sizes.m3FocusRingWidth : 0
+    colBorder: Appearance.colors.colPrimary
     colBackground: containerColor
     colBackgroundHover: interactive ? ColorUtils.stateLayer(containerColor, headlineColor, Appearance.stateLayer.hover) : containerColor
     colRipple: ColorUtils.applyAlpha(headlineColor, Appearance.stateLayer.pressed * 2)
-    buttonColor: hovered ? colBackgroundHover : colBackground
+    buttonColor: chevronOnly ? colBackground
+        : expandable && down ? ColorUtils.stateLayer(containerColor, headlineColor, Appearance.stateLayer.strong)
+        : hovered ? colBackgroundHover : colBackground
 
     contentItem: RowLayout {
         spacing: root.dense || root.emphasized ? Appearance.spacing.m : root.compact ? Appearance.spacing.s : Appearance.spacing.lg
@@ -196,6 +208,42 @@ RippleButton {
             id: trailingSlot
             visible: children.length > 0
             spacing: Appearance.spacing.s
+        }
+        Rectangle {
+            id: chevron
+            visible: root.expandable
+            Layout.leftMargin: Appearance.spacing.xs - parent.spacing
+            implicitWidth: Appearance.sizes.m3IconButtonSizeXSmall
+            implicitHeight: implicitWidth
+            radius: Appearance.rounding.full
+            color: ColorUtils.applyAlpha(root.headlineColor, !root.chevronOnly ? 0
+                : root.down ? Appearance.stateLayer.hover + Appearance.stateLayer.strong
+                : root.hovered ? Appearance.stateLayer.strong : 0)
+
+            Behavior on color {
+                animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -Appearance.sizes.m3FocusRingWidth
+                visible: root.chevronOnly && root.visualFocus
+                radius: Appearance.rounding.full
+                color: "transparent"
+                border.width: Appearance.sizes.m3FocusRingWidth
+                border.color: Appearance.colors.colPrimary
+            }
+            MaterialSymbol {
+                anchors.centerIn: parent
+                text: "keyboard_arrow_down"
+                iconSize: Appearance.font.pixelSize.larger
+                color: root.hovered || root.down ? root.headlineColor : Appearance.colors.colOnSurfaceVariant
+                rotation: root.expanded ? 180 : 0
+
+                Behavior on rotation {
+                    animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                }
+            }
         }
     }
 }

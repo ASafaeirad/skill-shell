@@ -24,6 +24,8 @@ import qs.modules.common.widgets
  *   neutral toggle colours (surface container, on-surface-variant) instead of
  *   the variant's own, as M3 specifies. Leave it off for a plain action.
  * trailingText: a smaller figure after the label, such as a size ("~42 MB").
+ * trailingMonospace: sets that figure in the monospace family, for counts and code.
+ * emphasized: a title-weight label, for the actions of a card.
  * tileLayout: a 56px, leading-aligned quick settings button: an icon block that
  *   lights up while the setting is on, a label and a supporting line. Pair it with
  *   selectedVariant "tonal" so the block stands out from the selected container.
@@ -52,6 +54,8 @@ RippleButton {
     property string selectedVariant: "filled"
     property bool toggleable: false
     property string trailingText: ""
+    property bool trailingMonospace: false
+    property bool emphasized: false
     property string supportingText: ""
     property bool tileLayout: false
     property var leadingAction: null
@@ -204,7 +208,7 @@ RippleButton {
                     text: root.text
                     color: root.contentColor
                     font.pixelSize: root.labelSize
-                    font.variableAxes: root.tileLayout ? Appearance.font.variableAxes.title : Appearance.font.variableAxes.main
+                    font.variableAxes: root.tileLayout || root.emphasized ? Appearance.font.variableAxes.title : Appearance.font.variableAxes.main
                     font.weight: root.font.weight // so a caller can emphasise the label
                     Layout.fillWidth: true
                     horizontalAlignment: root.tileLayout ? Text.AlignLeft : Text.AlignHCenter
@@ -229,6 +233,7 @@ RippleButton {
                 visible: root.trailingText.length > 0
                 text: root.trailingText
                 color: root.contentColor
+                font.family: root.trailingMonospace ? Appearance.font.family.monospace : defaultFont
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 font.features: ({
                         "tnum": 1
