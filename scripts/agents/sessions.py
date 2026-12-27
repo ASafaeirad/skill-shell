@@ -4,7 +4,7 @@
   sessions.py list            agentctl's rows with title, surface and canEnd added,
                               plus T3 Code threads that worked in the last 24 hours
   sessions.py changes DIR     uncommitted work in DIR as {repo, files, added, removed}
-  sessions.py focus NAME      raise the window the session lives in
+  sessions.py focus NAME      open the T3 Code thread or raise the terminal
   sessions.py end NAME        ask the session's own process to exit
 
 Titles come from the thread names both CLIs publish next to their state
@@ -22,11 +22,11 @@ import time
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 HOME = Path.home()
 CODEX = Path(os.environ.get("CODEX_HOME") or HOME / ".codex")
 CLAUDE = Path(os.environ.get("CLAUDE_CONFIG_DIR") or HOME / ".claude")
-T3_CLASS = "com.t3tools.T3Code"
 PROC = Path("/proc")
 T3_STATE = (
     Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
@@ -152,6 +152,7 @@ def t3_thread(row, runs, since):
     recent = [r for r in runs if r["completed"] and seconds(r["completed"]) >= since]
     pulls = thread.get("pullRequests") or []
     return {
+        "t3ThreadId": row["thread_id"],
         "title": row["title"] or "",
         "project": row["project"] or "",
         "branch": thread.get("branch") or "",
@@ -177,7 +178,7 @@ def add_t3(rows, threads, since):
         thread = threads.get(row.get("providerSession") or row["name"])
         if thread:
             row.update(
-                {k: thread[k] for k in ("branch", "pull", "took", "turns", "worked")},
+                {k: thread[k] for k in ("branch", "pull", "took", "turns", "worked", "t3ThreadId")},
                 title=thread["title"] or row["title"],
                 project=thread["project"] or row.get("project", ""),
             )
@@ -198,7 +199,7 @@ def add_t3(rows, threads, since):
         kept.append(
             {
                 **{k: thread[k] for k in ("title", "project", "branch", "provider")},
-                **{k: thread[k] for k in ("pull", "took", "turns", "worked")},
+                **{k: thread[k] for k in ("pull", "took", "turns", "worked", "t3ThreadId")},
                 "name": native,
                 "providerSession": native,
                 "cwd": thread["cwd"] if os.path.isdir(thread["cwd"]) else "",
@@ -312,11 +313,22 @@ def tmux_client(chain):
 
 
 def focus(row):
+    if row["surface"] == "t3":
+        thread_id = row.get("t3ThreadId")
+        if not thread_id:
+            sys.exit("Couldn't find this session's T3 Code thread.")
+        try:
+            environment_id = T3_STATE.with_name("environment-id").read_text().strip()
+        except OSError:
+            environment_id = ""
+        if not environment_id:
+            sys.exit("Couldn't find the T3 Code environment ID.")
+        output("xdg-open", f"t3code://threads/{quote(environment_id, safe='')}/{quote(thread_id, safe='')}")
+        return
+
     windows = json.loads(output("hyprctl", "-j", "clients"))
     target = None
-    if row["surface"] == "t3":
-        target = next((w for w in windows if w["class"] == T3_CLASS), None)
-    elif row["pid"]:
+    if row["pid"]:
         chain = ancestors(row["pid"])
         client = tmux_client(chain)
         if client:

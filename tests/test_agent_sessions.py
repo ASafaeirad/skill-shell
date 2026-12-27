@@ -74,8 +74,27 @@ class AgentSessionsTest(unittest.TestCase):
 
     def test_focus_t3(self):
         self.stub("hyprctl", '[{"class":"com.t3tools.T3Code","address":"0xabc","pid":1}]')
-        self.assertEqual(self.call("focus", "x1").returncode, 0)
-        self.assertIn('hl.dsp.focus({window = "address:0xabc"})', (self.root / "hyprctl.log").read_text())
+        self.stub("xdg-open", "")
+        self.t3_state(("x1", 5, 9), ("past", 60, 1))
+        (self.root / "t3/userdata/environment-id").write_text("local-env\n")
+
+        calls = [self.call("focus", name) for name in ("x1", "past")]
+        self.assertEqual([call.returncode for call in calls], [0, 0])
+        log = self.root / "xdg-open.log"
+        self.assertTrue(log.exists(), "Focus raised the window without opening a thread link")
+        self.assertEqual(log.read_text().splitlines(), [
+            "t3code://threads/local-env/thread-x1",
+            "t3code://threads/local-env/thread-past",
+        ])
+        self.assertFalse((self.root / "hyprctl.log").exists())
+
+    def test_focus_t3_without_a_matching_thread(self):
+        self.stub("hyprctl", '[{"class":"com.t3tools.T3Code","address":"0xabc","pid":1}]')
+        self.stub("xdg-open", "")
+        result = self.call("focus", "x1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("find this session's T3 Code thread", result.stderr)
+        self.assertFalse((self.root / "xdg-open.log").exists())
 
     def t3_state(self, *threads):
         """Each thread: native id, minutes since it finished, minutes since it was opened."""
@@ -94,12 +113,13 @@ class AgentSessionsTest(unittest.TestCase):
             return (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat()
 
         for native, done, opened in threads:
+            thread_id = f"thread-{native}"
             ref = json.dumps({"nativeThreadRef": {"nativeId": native}})
             thread = json.dumps({"branch": "fix", "lastVisitedAt": ago(opened), "settledAt": None})
             run = json.dumps({"startedAt": ago(done + 2)})
-            db.execute("INSERT INTO orchestration_v2_projection_provider_threads VALUES (?,?,?,?)", (native, "codex", ago(done), ref))
-            db.execute("INSERT INTO orchestration_v2_projection_threads VALUES (?,?,?,?,?)", (native, "p", f"T {native}", None, thread))
-            db.execute("INSERT INTO orchestration_v2_projection_runs VALUES (?,?,?,?,?)", (native, 1, "completed", ago(done), run))
+            db.execute("INSERT INTO orchestration_v2_projection_provider_threads VALUES (?,?,?,?)", (thread_id, "codex", ago(done), ref))
+            db.execute("INSERT INTO orchestration_v2_projection_threads VALUES (?,?,?,?,?)", (thread_id, "p", f"T {native}", None, thread))
+            db.execute("INSERT INTO orchestration_v2_projection_runs VALUES (?,?,?,?,?)", (thread_id, 1, "completed", ago(done), run))
         db.commit()
         db.close()
 
