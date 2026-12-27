@@ -25,6 +25,8 @@ M3.Card {
     signal endCancelled()
     signal endConfirmed()
     signal closeRequested()
+    // The header took the keyboard focus, so the list should show it.
+    signal focusEntered()
 
     readonly property string kind: session.kind ?? "idle"
     readonly property var requests: session.requests ?? []
@@ -68,14 +70,20 @@ M3.Card {
     }
 
     M3.ListItem {
+        id: header
         Layout.fillWidth: true
         emphasized: true
+        expandable: true
+        expanded: root.expanded
         text: AgentSessions.titleOf(root.session)
         supportingText: AgentSessions.whereOf(root.session)
         leadingData: AgentStateTile {
             kind: root.kind
         }
         onClicked: root.toggled()
+        onVisualFocusChanged: if (visualFocus) root.focusEntered()
+        Keys.onReturnPressed: click()
+        Keys.onEnterPressed: click()
 
         ColumnLayout {
             spacing: 0
@@ -103,17 +111,7 @@ M3.Card {
                 visible: text.length > 0
                 text: AgentSessions.timeText(root.session)
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colSubtext
-            }
-        }
-        MaterialSymbol {
-            text: "keyboard_arrow_down"
-            iconSize: Appearance.font.pixelSize.larger
-            color: Appearance.colors.colOnLayer1
-            rotation: root.expanded ? 180 : 0
-
-            Behavior on rotation {
-                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                color: header.supportingColor
             }
         }
     }

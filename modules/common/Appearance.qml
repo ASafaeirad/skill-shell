@@ -539,6 +539,7 @@ Singleton {
         property real m3SnackbarSingleLineHeight: 48
         property real m3SnackbarTwoLineHeight: 68
         property real m3OutlineWidth: 1
+        property real m3FocusRingWidth: 2 // keyboard focus
         property real m3FabSize: 56
         property real m3ToolbarFabSize: 48 // FAB paired with a floating toolbar
         property real m3ToolbarFloatingHeight: 56
@@ -554,6 +555,7 @@ Singleton {
         property real hover: 0.08
         property real focus: 0.10
         property real pressed: 0.10
+        property real strong: 0.14 // an even layer: a press drawn without a ripple, or a small target's hover
         property real dragged: 0.16
         property real disabledContent: 0.38
         property real disabledContainer: 0.12

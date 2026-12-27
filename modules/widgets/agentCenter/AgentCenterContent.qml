@@ -192,6 +192,10 @@ M3.DialogCard {
                                 AgentSessions.endSession(target);
                         }
                         onCloseRequested: root.closeRequested()
+                        onFocusEntered: {
+                            const top = Math.min(scroll.contentY, y);
+                            scroll.contentY = Math.max(top, Math.min(y, y + height - scroll.height));
+                        }
                     }
                 }
             }

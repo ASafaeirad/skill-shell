@@ -644,6 +644,7 @@ ApplicationWindow {
                 title: "Trailing text, stretched"
                 description: "trailingText adds a smaller figure after the label; the content stays centred at any width"
                 M3.Button { width: 320; text: "Download"; materialIcon: "download"; trailingText: "~42 MB" }
+                M3.Button { width: 320; variant: "tonal"; text: "Diff"; materialIcon: "difference"; trailingText: "+460 −203"; trailingMonospace: true; emphasized: true }
             }
             PreviewCard {
                 title: "Workspace indicators"
@@ -1072,7 +1073,7 @@ ApplicationWindow {
                     M3.Divider {}
                     M3.ListItem { Layout.fillWidth: true; text: "Dense two-line"; supportingText: "Needs a password"; leadingIcon: "wifi"; trailingIcon: "lock"; dense: true }
                     M3.Divider {}
-                    M3.ListItem { Layout.fillWidth: true; text: "Emphasized"; supportingText: "Heads a section"; leadingIcon: "wifi"; trailingIcon: "keyboard_arrow_down"; emphasized: true }
+                    M3.ListItem { Layout.fillWidth: true; text: "Emphasized"; supportingText: "Heads a section"; leadingIcon: "wifi"; emphasized: true; expandable: true; onClicked: expanded = !expanded }
                     M3.Divider {}
                     M3.ListItem { Layout.fillWidth: true; text: "Static row"; supportingText: "interactive: false"; interactive: false }
                 }
