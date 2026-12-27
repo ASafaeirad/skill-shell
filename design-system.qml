@@ -1074,6 +1074,7 @@ ApplicationWindow {
                     M3.ListItem { Layout.fillWidth: true; text: "Dense two-line"; supportingText: "Needs a password"; leadingIcon: "wifi"; trailingIcon: "lock"; dense: true }
                     M3.Divider {}
                     M3.ListItem { Layout.fillWidth: true; text: "Emphasized"; supportingText: "Heads a section"; leadingIcon: "wifi"; emphasized: true; expandable: true; onClicked: expanded = !expanded }
+                    M3.ListItem { Layout.fillWidth: true; text: "3 finished"; trailingText: expanded ? "" : "Last one 22 min ago"; leadingIcon: "check"; leadingIconColor: Appearance.m3colors.m3success; disclosure: true; expandable: true; onClicked: expanded = !expanded }
                     M3.Divider {}
                     M3.ListItem { Layout.fillWidth: true; text: "Static row"; supportingText: "interactive: false"; interactive: false }
                 }
