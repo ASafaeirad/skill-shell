@@ -175,25 +175,33 @@ Singleton {
         root.data = temp;
     }
 
+    readonly property int maxRetries: 2
+    property int retryCount: 0
+
     function getData() {
-        let command = "curl -s wttr.in";
-
-        if (root.gpsActive && root.location.valid) {
-            command += `/${root.location.lat},${root.location.lon}`;
-        } else {
-            command += `/${formatCityName(root.city)}`;
-        }
-
-        // format as json
-        command += "?format=j1";
-        command += " | ";
-        command += "jq '{current: .current_condition[0], location: .nearest_area[0], astronomy: .weather[0].astronomy[0], forecast: [.weather[] | {date, hourly: [.hourly[] | {time, tempC, tempF, chanceofrain, weatherCode}]}]}'";
-        fetcher.command[2] = command;
-        fetcher.running = true;
+        retryTimer.stop();
+        root.retryCount = 0;
+        // Coalesce startup and configuration changes in the same event loop.
+        Qt.callLater(root.fetchWeather);
     }
 
-    function formatCityName(cityName) {
-        return cityName.trim().split(/\s+/).join('+');
+    function fetchWeather() {
+        const place = root.gpsActive && root.location.valid
+            ? `${root.location.lat},${root.location.lon}`
+            : encodeURIComponent(root.city.trim());
+        const url = `https://wttr.in/${place}?format=j1`;
+        if (fetcher.running && fetcher.command.includes(url))
+            return;
+        fetcher.exec(["curl", "-fsS", "--max-time", "20", url]);
+    }
+
+    Timer {
+        id: retryTimer
+        interval: 15000
+        onTriggered: {
+            root.retryCount++;
+            root.fetchWeather();
+        }
     }
 
     Component.onCompleted: {
@@ -204,17 +212,29 @@ Singleton {
 
     Process {
         id: fetcher
-        command: ["bash", "-c", ""]
         stdout: StdioCollector {
             onStreamFinished: {
-                if (text.length === 0)
-                    return;
                 try {
-                    const parsedData = JSON.parse(text);
-                    root.refineData(parsedData);
-                    // console.info(`[ data: ${JSON.stringify(parsedData)}`);
+                    if (!text.trim())
+                        throw new Error("No weather data received");
+                    const response = JSON.parse(text);
+                    const current = response.current_condition?.[0];
+                    const temperature = root.useUSCS ? current?.temp_F : current?.temp_C;
+                    if (temperature == null || String(temperature).trim() === "" || !Number.isFinite(Number(temperature)))
+                        throw new Error("Missing or invalid temperature");
+
+                    root.refineData({
+                        current: current,
+                        location: response.nearest_area?.[0],
+                        astronomy: response.weather?.[0]?.astronomy?.[0],
+                        forecast: response.weather
+                    });
+                    retryTimer.stop();
+                    root.retryCount = 0;
                 } catch (e) {
-                    console.error(`[WeatherService] ${e.message}`);
+                    console.warn(`[WeatherService] ${e.message}`);
+                    if (root.retryCount < root.maxRetries)
+                        retryTimer.restart();
                 }
             }
         }
