@@ -62,6 +62,22 @@ class AgentSessionsTest(unittest.TestCase):
         self.assertEqual((rows["c1"]["title"], rows["c1"]["surface"], rows["c1"]["canEnd"]), ("Task", "terminal", True))
         self.assertEqual((rows["x1"]["title"], rows["x1"]["surface"], rows["x1"]["canEnd"]), ("New", "t3", False))
 
+    def test_codex_process_requires_one_terminal_session_per_folder(self):
+        codex = self.root / "codex"
+        codex.symlink_to("/usr/bin/sleep")
+        process = subprocess.Popen([codex, "60"], cwd=self.root)
+        self.addCleanup(process.wait)
+        self.addCleanup(process.kill)
+        terminal = {"name": "one", "provider": "Codex", "cwd": str(self.root)}
+        rows = [terminal, {**terminal, "name": "app", "scope": T3}]
+        self.stub("agentctl", json.dumps(rows))
+        found = self.rows()
+        self.assertEqual(found["one"]["pid"], process.pid)
+        self.assertFalse(found["app"]["canEnd"])
+
+        self.stub("agentctl", json.dumps([*rows, {**terminal, "name": "two"}]))
+        self.assertFalse(any(row["canEnd"] for row in self.rows().values()))
+
     def test_end_stops_only_the_session(self):
         self.assertEqual(self.call("end", "c1").returncode, 0)
         self.assertEqual(self.agent.wait(timeout=5), -15)
@@ -126,15 +142,15 @@ class AgentSessionsTest(unittest.TestCase):
     def test_t3_threads(self):
         row = {"provider": "Codex", "scope": T3, "cwd": "/x", "project": "t3-hash", "requests": [], "updated": 1}
         self.stub("agentctl", json.dumps([
-            {**row, "name": "real", "state": "Finished"},
+            {**row, "name": "alias", "providerSession": "real", "state": "Finished"},
             {**row, "name": "helper", "state": "Interrupted"},
             {**row, "name": "new", "state": "Working"},
             {**row, "name": "asks", "state": "Interrupted", "requests": [{}]},
         ]))
         self.t3_state(("real", 5, 9), ("past", 60, 1), ("old", 3000, 1))
         rows = self.rows()
-        self.assertEqual(set(rows), {"real", "new", "asks", "past"})
-        real, past = rows["real"], rows["past"]
+        self.assertEqual(set(rows), {"alias", "new", "asks", "past"})
+        real, past = rows["alias"], rows["past"]
         self.assertEqual((real["title"], real["project"], real["branch"], real["seen"]), ("T real", "Shell", "fix", False))
         self.assertEqual((past["state"], past["seen"], past["surface"], past["turns"], round(past["took"])), ("Finished", True, "t3", 1, 120))
 
