@@ -75,11 +75,7 @@ Item { // Bar content region
 
     Row { // Middle section
         id: middleSection
-        anchors {
-            top: parent.top
-            bottom: parent.bottom
-            horizontalCenter: parent.horizontalCenter
-        }
+        anchors.centerIn: parent
         spacing: 4
 
         M3.Divider {
