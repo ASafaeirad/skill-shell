@@ -152,9 +152,20 @@ class AgentSessionsTest(unittest.TestCase):
         subprocess.run([*git, "init", "-q"], check=True)
         (repo / "a").write_text("1\n2\n")
         subprocess.run([*git, "add", "a"], check=True)
+        self.assertIn("+2", self.call("diff", str(repo)).stdout)
         subprocess.run([*git, "commit", "-qm", "a"], check=True)
+        self.assertIn("No uncommitted changes", self.call("diff", str(repo)).stdout)
+        sub = repo / "sub folder"
+        sub.mkdir()
+        (sub / "-new file").write_text("untracked\n")
+        self.assertIn("+untracked", self.call("diff", str(sub)).stdout)
+        (sub / "-new file").unlink()
         (repo / "a").write_text("1\n3\n4\n")
         (repo / "b").write_text("new\n")
+        diff = self.call("diff", str(sub))
+        self.assertEqual(diff.returncode, 0, diff.stderr)
+        self.assertIn("-2", diff.stdout)
+        self.assertIn("+new", diff.stdout)
         self.assertEqual(
             json.loads(self.call("changes", str(repo)).stdout),
             {"repo": True, "files": 2, "added": 2, "removed": 1},

@@ -287,7 +287,7 @@ M3.Card {
                     materialIcon: "difference"
                     text: "Diff"
                     trailingText: root.changes?.added || root.changes?.removed ? `+${root.changes.added} −${root.changes.removed}` : ""
-                    onClicked: root.openTerminal(["git", "-C", root.session.cwd, "diff", "--no-ext-diff", "HEAD"])
+                    onClicked: root.openTerminal(["python3", AgentSessions.helper, "diff", root.session.cwd])
                 }
                 AgentActionButton {
                     visible: !!root.session.pull

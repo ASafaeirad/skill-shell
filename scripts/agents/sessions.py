@@ -4,6 +4,7 @@
   sessions.py list            agentctl's rows with title, surface and canEnd added,
                               plus T3 Code threads that worked in the last 24 hours
   sessions.py changes DIR     uncommitted work in DIR as {repo, files, added, removed}
+  sessions.py diff DIR        show tracked and untracked changes in DIR
   sessions.py focus NAME      open the T3 Code thread or raise the terminal
   sessions.py end NAME        ask the session's own process to exit
 
@@ -260,6 +261,58 @@ def find(name):
     sys.exit("That session is no longer running.")
 
 
+def show_diff(folder):
+    root = output("git", "-C", folder, "rev-parse", "--show-toplevel").rstrip("\n")
+    git = ["git", "-C", root, "--no-pager"]
+    status = output(*git, "status", "--short")
+    if not status:
+        print(f"No uncommitted changes in {root}.")
+        return
+
+    # Before the first commit, compare the working tree with an empty tree.
+    base = "HEAD"
+    if subprocess.run([*git, "rev-parse", "--verify", "--quiet", "HEAD"],
+                      stdout=subprocess.DEVNULL).returncode:
+        base = subprocess.check_output(
+            [*git, "hash-object", "-t", "tree", "--stdin"], input=b""
+        ).decode().strip()
+
+    # Keep one pager for the entire review. Git skips untracked files even
+    # when they are the only changes reported by status.
+    pager = subprocess.Popen(["less", "-RX"], stdin=subprocess.PIPE) if sys.stdout.isatty() else None
+    try:
+        if pager:
+            pager.stdin.write(status.encode())
+            pager.stdin.flush()
+
+        def patch(*args):
+            result = subprocess.run(
+                [*git, "diff", "--no-ext-diff", "--color=always" if pager else "--no-color", *args],
+                stdout=pager.stdin if pager else None,
+            )
+            if result.returncode == -signal.SIGPIPE:
+                return False  # user quit the pager
+            if result.returncode != 1 or "--no-index" not in args:
+                result.check_returncode()
+            return True
+
+        if not patch(base, "--"):
+            return
+        paths = subprocess.check_output([*git, "ls-files", "--others", "--exclude-standard", "-z"])
+        for path in paths.split(b"\0"):
+            if not path:
+                continue
+            file = Path(root, os.fsdecode(path))
+            if not (file.is_symlink() or file.is_file()):
+                continue
+            if not patch("--no-index", "--", os.devnull, os.fsdecode(path)):
+                break
+    finally:
+        if pager:
+            pager.stdin.close()
+            pager.wait()
+
+
 def changes(folder):
     def git(*args):
         return output("git", "--no-optional-locks", "-C", folder, *args)
@@ -356,6 +409,8 @@ def main(argv):
             print(json.dumps(sessions()))
         case ["changes", folder]:
             print(json.dumps(changes(folder)))
+        case ["diff", folder]:
+            show_diff(folder)
         case ["focus", name]:
             focus(find(name))
         case ["end", name]:
