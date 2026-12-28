@@ -20,6 +20,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+from collections import Counter
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
@@ -172,14 +173,19 @@ def t3_thread(row, runs, since):
     }
 
 
+def native_id(row):
+    return row.get("providerSession") or row["name"]
+
+
 def add_t3(rows, threads, since):
     """Describe T3 rows by their thread and append the threads agentctl has dropped."""
+    details = ("branch", "pull", "took", "turns", "worked", "t3ThreadId")
     kept = []
     for row in rows:
-        thread = threads.get(row.get("providerSession") or row["name"])
+        thread = threads.get(native_id(row))
         if thread:
             row.update(
-                {k: thread[k] for k in ("branch", "pull", "took", "turns", "worked", "t3ThreadId")},
+                {k: thread[k] for k in details},
                 title=thread["title"] or row["title"],
                 project=thread["project"] or row.get("project", ""),
             )
@@ -192,15 +198,14 @@ def add_t3(rows, threads, since):
         ):
             continue  # one of T3 Code's own short helper calls, not a thread
         kept.append(row)
-    listed = {row.get("providerSession") or row["name"] for row in kept}
+    listed = {native_id(row) for row in kept}
     for native, thread in threads.items():
         state = T3_STATES.get(thread["status"])
         if native in listed or thread["child"] or not state or thread["completed"] < since:
             continue
         kept.append(
             {
-                **{k: thread[k] for k in ("title", "project", "branch", "provider")},
-                **{k: thread[k] for k in ("pull", "took", "turns", "worked", "t3ThreadId")},
+                **{k: thread[k] for k in ("title", "project", "provider", *details)},
                 "name": native,
                 "providerSession": native,
                 "cwd": thread["cwd"] if os.path.isdir(thread["cwd"]) else "",
@@ -223,21 +228,19 @@ def in_t3(row):
 
 
 def enrich(rows, titles, claude, codex):
+    def terminal_codex(row):
+        return row.get("provider") == "Codex" and not in_t3(row)
+
+    # Codex doesn't publish its pid. Match only one terminal session to one process.
+    counts = Counter(r.get("cwd") for r in rows if terminal_codex(r))
     for row in rows:
-        native = row.get("providerSession") or row["name"]
+        native = native_id(row)
         live = claude.get(native, {})
         pid = live.get("pid")
-        if row.get("provider") == "Codex" and not in_t3(row):
-            # Codex doesn't publish its pid. Only trust an unambiguous match.
-            peers = [
-                r
-                for r in rows
-                if r.get("provider") == "Codex"
-                and not in_t3(r)
-                and r.get("cwd") == row.get("cwd")
-            ]
-            pids = codex.get(row.get("cwd"), [])
-            if len(peers) == len(pids) == 1:
+        if terminal_codex(row):
+            cwd = row.get("cwd")
+            pids = codex.get(cwd, [])
+            if counts[cwd] == len(pids) == 1:
                 pid = pids[0]
         row["title"] = live.get("name") or titles.get(native) or ""
         row["pid"] = pid
@@ -250,7 +253,7 @@ def sessions():
     rows = json.loads(output("agentctl", "list", "--json"))
     rows = enrich(rows, codex_titles(), claude_sessions(), codex_processes())
     since = time.time() - RECENT
-    threads = t3_threads([r.get("providerSession") or r["name"] for r in rows], since)
+    threads = t3_threads([native_id(r) for r in rows], since)
     return rows if threads is None else add_t3(rows, threads, since)
 
 
