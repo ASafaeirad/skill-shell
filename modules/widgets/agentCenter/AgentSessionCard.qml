@@ -18,7 +18,6 @@ M3.Card {
     // The End session question is showing. Owned by the list, which knows the
     // session by name: rows reorder while it is open.
     property bool confirmingEnd: false
-    property bool copied: false
 
     signal toggled()
     signal endRequested()
@@ -31,7 +30,6 @@ M3.Card {
     readonly property string kind: session.kind ?? "idle"
     readonly property var requests: session.requests ?? []
     readonly property var changes: AgentSessions.changes[session.cwd] ?? null
-    readonly property string sessionId: session.providerSession || session.name || ""
     readonly property string shortCwd: FileUtils.trimFileProtocol(session.cwd ?? "").replace(FileUtils.trimFileProtocol(Directories.home), "~")
 
     // What the note says, and the path or command it is about.
@@ -72,12 +70,6 @@ M3.Card {
     function openTerminal(argv): void {
         Quickshell.execDetached(["alacritty", "--hold", "-e", ...argv]);
         root.closeRequested();
-    }
-
-    Timer {
-        id: copiedReset
-        interval: 1500
-        onTriggered: root.copied = false
     }
 
     M3.ListItem {
@@ -349,33 +341,16 @@ M3.Card {
                 }
             }
 
-            RowLayout {
+            StyledText {
                 Layout.fillWidth: true
-                spacing: Appearance.spacing.xs
-
-                StyledText {
-                    text: [root.session.memory !== undefined ? `${Math.round(root.session.memory / 1048576)} MiB` : "",
-                        root.session.cpu !== undefined ? `${root.session.cpu}% CPU` : "",
-                        root.sessionId.slice(0, 8)].filter(Boolean).join(" · ")
-                    textFormat: Text.PlainText
-                    color: Appearance.colors.colSubtext
-                    font {
-                        family: Appearance.font.family.monospace
-                        pixelSize: Appearance.font.pixelSize.smaller
-                    }
-                }
-                M3.IconButton {
-                    // Doesn't make the line taller than its text
-                    Layout.topMargin: -Appearance.spacing.s
-                    Layout.bottomMargin: -Appearance.spacing.s
-                    size: "xsmall"
-                    materialIcon: root.copied ? "check" : "content_copy"
-                    tooltip: "Copy session ID"
-                    onClicked: {
-                        Quickshell.clipboardText = root.sessionId;
-                        root.copied = true;
-                        copiedReset.restart();
-                    }
+                visible: text.length > 0
+                text: [root.session.memory !== undefined ? `${Math.round(root.session.memory / 1048576)} MiB` : "",
+                    root.session.cpu !== undefined ? `${root.session.cpu}% CPU` : ""].filter(Boolean).join(" · ")
+                textFormat: Text.PlainText
+                color: Appearance.colors.colSubtext
+                font {
+                    family: Appearance.font.family.monospace
+                    pixelSize: Appearance.font.pixelSize.smaller
                 }
             }
         }
