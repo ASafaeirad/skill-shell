@@ -98,7 +98,7 @@ StyledPopup {
                 low: {text: "Running low", icon: "warning", color: Appearance.colors.colError},
                 fast: {text: "Going fast", icon: "speed", color: Appearance.colors.colTertiary},
                 stale: {text: "Out of date", icon: "history", color: Appearance.colors.colSubtext},
-                ok: {text: "On track", icon: "check_circle", color: Appearance.m3colors.m3success}
+                ok: {text: "", icon: "check_circle", color: Appearance.m3colors.m3success}
             })[health] ?? {text: "", icon: "", color: Appearance.colors.colSubtext}
 
         Layout.fillWidth: true
@@ -126,6 +126,7 @@ StyledPopup {
                 color: providerCard.status.color
             }
             StyledText {
+                visible: text.length > 0
                 text: providerCard.status.text
                 color: providerCard.status.color
                 font.pixelSize: Appearance.font.pixelSize.smaller
@@ -155,21 +156,10 @@ StyledPopup {
             Layout.fillWidth: false
             spacing: 0
 
-            RowLayout {
-                spacing: Appearance.spacing.xxs * 2
-
-                StyledText {
-                    id: figure
-                    text: `${usageRow.info.remaining}%`
-                    color: usageRow.info.low ? Appearance.colors.colError : Appearance.colors.colOnSurface
-                    font.pixelSize: Appearance.font.pixelSize.huge
-                }
-                StyledText {
-                    Layout.alignment: Qt.AlignBaseline
-                    text: "left"
-                    color: Appearance.colors.colSubtext
-                    font.pixelSize: Appearance.font.pixelSize.smaller
-                }
+            StyledText {
+                text: `${usageRow.info.remaining}%`
+                color: usageRow.info.low ? Appearance.colors.colError : Appearance.colors.colOnSurface
+                font.pixelSize: Appearance.font.pixelSize.huge
             }
             StyledText {
                 text: usageRow.info.label
@@ -217,23 +207,12 @@ StyledPopup {
                 }
             }
 
-            RowLayout {
+            StyledText {
                 Layout.fillWidth: true
-                spacing: Appearance.spacing.s
-
-                StyledText {
-                    Layout.fillWidth: true
-                    text: usageRow.info.when
-                    color: Appearance.colors.colOnLayer1
-                    elide: Text.ElideRight
-                    font.pixelSize: Appearance.font.pixelSize.smaller
-                }
-                StyledText {
-                    visible: text.length > 0
-                    text: usageRow.info.outlook
-                    color: usageRow.info.runsOut ? Appearance.colors.colError : Appearance.colors.colSubtext
-                    font.pixelSize: Appearance.font.pixelSize.smaller
-                }
+                text: usageRow.info.when
+                color: Appearance.colors.colOnLayer1
+                elide: Text.ElideRight
+                font.pixelSize: Appearance.font.pixelSize.smaller
             }
         }
     }

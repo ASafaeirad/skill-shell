@@ -130,6 +130,15 @@ Singleton {
         return `${Math.floor(hours / 24)}d`;
     }
 
+    function resetCountdown(window, seconds) {
+        const minutes = Math.ceil(seconds / 60);
+        if (window.windowDurationMins === 300)
+            return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+        if (window.windowDurationMins === 10080)
+            return seconds >= 86400 ? `${Math.floor(seconds / 86400)}d` : `${Math.ceil(seconds / 3600)}h`;
+        return root.durationText(seconds);
+    }
+
     function windowLabel(window) {
         const minutes = window.windowDurationMins ?? 0;
         return minutes === 10080 ? "Weekly" : minutes === 1440 ? "Daily" : minutes > 0 ? `${Math.round(minutes / 60)}-hour` : "Limit";
@@ -138,7 +147,7 @@ Singleton {
     /**
      * One limit window, ready to show.
      * pace: the share of the window still ahead (0-1), where an even spend would
-     * leave the bar; -1 when there is none. The outlook extends the average rate
+     * leave the bar; -1 when there is none. The warning uses the average rate
      * so far, once enough of the window has passed for that to mean something.
      */
     function describeWindow(provider, window) {
@@ -152,7 +161,6 @@ Singleton {
             remaining,
             pace: -1,
             when: "Starts with your next message",
-            outlook: "",
             runsOut: false,
             low: !expired && remaining <= 20
         };
@@ -161,17 +169,13 @@ Singleton {
             result.outlook = "Updates on next sync";
         } else if (running) {
             const ahead = window.resetsAt - root.nowSeconds;
-            result.when = `${remaining === 0 ? "Back at" : "Resets"} ${root.clockText(window.resetsAt)}, in ${root.durationText(ahead)}`;
+            result.when = `Resets in ${root.resetCountdown(window, ahead)}`;
             if (remaining > 0 && used > 0 && duration > 0) {
                 result.pace = Math.max(0, Math.min(1, ahead / duration));
                 const measuredAt = Math.min(provider.capturedAt, root.nowSeconds);
                 const elapsed = measuredAt - (window.resetsAt - duration);
-                if (elapsed >= duration * 0.05) {
-                    const leftAtReset = 100 - used * duration / elapsed;
-                    result.runsOut = leftAtReset <= 0;
-                    result.outlook = result.runsOut ? `Out by ~${root.clockText(measuredAt + remaining * elapsed / used)}`
-                        : `~${Math.round(leftAtReset)}% left at reset`;
-                }
+                if (elapsed >= duration * 0.05)
+                    result.runsOut = used * duration / elapsed >= 100;
             }
         } else if (used > 0) {
             result.when = "Reset time unknown";
