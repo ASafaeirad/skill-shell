@@ -106,5 +106,15 @@ M3.Button {
             iconSize: Appearance.font.pixelSize.larger
             color: rightSidebarButton.colText
         }
+
+        MaterialSymbol {
+            Layout.leftMargin: indicatorsRowLayout.realSpacing
+            visible: ScreenRecording.active
+            text: "screen_record"
+            fill: 1
+            iconSize: Appearance.font.pixelSize.larger
+            color: Appearance.colors.colError
+            Accessible.name: "Screen recording in progress"
+        }
     }
 }

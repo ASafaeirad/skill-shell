@@ -82,6 +82,5 @@ else
 
         recorder_args+=(--geometry "$region")
     fi
-    notify-send "Starting recording" "${filename#./}" -a 'Recorder' & disown
     wf-recorder "${recorder_args[@]}"
 fi
