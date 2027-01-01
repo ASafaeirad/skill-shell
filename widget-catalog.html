@@ -839,6 +839,11 @@ modules/widgets/selector/Selector.qml
 modules/widgets/selector/SelectorContent.qml
 modules/widgets/onScreenDisplay/OnScreenDisplay.qml
 modules/widgets/onScreenDisplay/OsdValueIndicator.qml
+modules/widgets/screenZoom/DrawingSurface.qml
+modules/widgets/screenZoom/DrawingToolbar.qml
+modules/widgets/screenZoom/Annotation.qml
+modules/widgets/screenZoom/ScreenZoom.qml
+modules/widgets/screenZoom/ScreenZoomPanel.qml
 modules/widgets/sessionScreen/SessionScreen.qml
 modules/widgets/sessionScreen/SessionActionButton.qml
 modules/common/m3/Badge.qml
@@ -1066,6 +1071,11 @@ modules/widgets/background/Background.qml`
           "Modal passphrase prompt with a password field and cancel or confirm actions, returned to the caller through a FIFO.",
         Polkit:
           "Fullscreen policy authentication window that hosts the shared authentication content.",
+        ScreenZoom: "Freeze the focused monitor and open the presentation toolbar with qs -c skill ipc call screenZoom toggle.",
+        ScreenZoomPanel: "Zoom and pan with Z, follow the pointer with the spotlight using D, or draw on the same captured frame.",
+        DrawingSurface: "Place, move and erase annotations that follow the captured content through zoom and pan.",
+        DrawingToolbar: "Floating zoom, spotlight and annotation tools with ink, size, undo, redo and clear actions. Tab hides or shows the toolbar.",
+        Annotation: "A pen stroke, line, arrow, rectangle, ellipse or plain text label with a contrasting edge.",
         SessionScreen:
           "Session action grid with M3 tonal icon buttons, keyboard navigation, action labels and warning cards.",
         SessionActionButton:
@@ -1340,6 +1350,7 @@ modules/widgets/background/Background.qml`
         if (path.includes("/common/m3/")) return "Material 3";
         if (path.includes("/settings/")) return "Settings";
         if (path.includes("/widgets/background/")) return "Background";
+        if (path.includes("/widgets/screenZoom/")) return "Panel widgets";
         if (path.includes("/widgets/agentCenter/") || path.includes("/widgets/pass/") || path.includes("/widgets/pinentry/") || path.includes("/widgets/polkit/") || path.includes("/widgets/mediaGrabber/") || path.includes("/widgets/processExplorer/") || path.includes("/widgets/diskCleaner/")) return "Panel widgets";
         if (path.includes("/widgetCanvas/")) return "Canvas";
         if (path.includes("/shapes/")) return "Shape lab";

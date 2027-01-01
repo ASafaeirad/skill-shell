@@ -84,3 +84,24 @@ The shell has a built-in palette for use without wallpaper-based theming.
 From the checkout, open the settings app with `qs -p settings.qml` or the component explorer with `qs -p design-system.qml`.
 
 See the [widget catalog](widget-catalog.html) for the full list of widgets.
+
+## Presentation tools
+
+Run `qs -c skill ipc call screenZoom toggle` to freeze the focused monitor and open the toolbar.
+Zoom is selected first. Switch tools with the toolbar or the keys below.
+Annotations stay attached to the captured content as you zoom and pan.
+**Esc** cancels an unfinished stroke or label. Otherwise it closes the session and discards the annotations.
+
+| Action | Shortcut |
+| --- | --- |
+| Zoom around the pointer and pan | Z, then scroll to zoom or drag to pan |
+| Spotlight the pointer and dim the surrounding area | D, then scroll to resize the circle |
+| Zoom in, zoom out, reset the view | +, −, 0 |
+| Pen, line, arrow, rectangle, ellipse | P, L, A, R, O |
+| Snap lines and arrows to 45° increments, draw squares and circles | Hold Shift while dragging |
+| Place a text label | T, then click. Enter finishes, Shift+Enter adds a line, Esc cancels |
+| Move or erase a mark | V and drag, E and click, or right-click to erase |
+| Pick ink or cycle stroke and text size | 1–5 or S |
+| Undo or redo | Ctrl+Z or Ctrl+Shift+Z |
+| Clear all marks (undoable) | Delete |
+| Hide or show the toolbar | Tab |
