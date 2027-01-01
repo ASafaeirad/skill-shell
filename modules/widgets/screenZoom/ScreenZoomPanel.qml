@@ -8,7 +8,6 @@ import Quickshell.Wayland
 
 import qs.modules.common
 import qs.modules.common.functions
-import qs.modules.common.widgets
 
 PanelWindow {
     id: root
@@ -28,15 +27,15 @@ PanelWindow {
 
     property real cursorX: width / 2
     property real cursorY: height / 2
-    property real spotlightRadius: 90
-    property bool dimEnabled: true
+    property real spotlightRadius: Appearance.sizes.spotlightRadius
+    readonly property bool spotlightActive: toolbar.tool === "spotlight" && screencopy.hasContent
 
     // Intro: the ring starts wide and collapses onto the pointer so the eye can follow it there
     property real introProgress: 1
     readonly property real introRadius: Math.max(width, height) * 0.55
     readonly property real displayRadius: spotlightRadius + introProgress * (introRadius - spotlightRadius)
 
-    readonly property real minSpotlightRadius: 30
+    readonly property real minSpotlightRadius: Appearance.sizes.spotlightMinRadius
     readonly property real maxSpotlightRadius: Math.min(width, height) / 2
 
     // SmoothedAnimation, not the shared elementMoveFast component: that one is `alwaysRunToEnd`,
@@ -49,7 +48,7 @@ PanelWindow {
     }
 
     NumberAnimation on introProgress {
-        running: screencopy.hasContent // Our own overlay must not end up inside the frozen frame
+        running: root.spotlightActive
         from: 1
         to: 0
         duration: Appearance.animation.elementMoveEnter.duration
@@ -58,7 +57,7 @@ PanelWindow {
     }
 
     // Window props
-    color: screencopy.hasContent ? "black" : "transparent" // Don't flash black while the pointer is being hidden
+    color: screencopy.hasContent ? Appearance.m3colors.m3shadow : "transparent" // Don't flash black while the pointer is being hidden
     WlrLayershell.namespace: "quickshell:screenZoom"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -125,8 +124,8 @@ PanelWindow {
     // cursor stays gone until the user jiggles the mouse — warp it onto itself to force a redraw.
     readonly property string cursorUnhideLua: "hl.config({ cursor = { invisible = false } }) " + "local p = hl.get_cursor_pos() " + "hl.dispatch(hl.dsp.cursor.move({ x = p.x, y = p.y }))"
 
-    function setCursorHidden(hidden) {
-        Quickshell.execDetached(["hyprctl", "eval", hidden ? "hl.config({ cursor = { invisible = true } })" : root.cursorUnhideLua]);
+    function restoreCursor() {
+        Quickshell.execDetached(["hyprctl", "eval", root.cursorUnhideLua]);
     }
 
     Process { // Hide first, and only arm the capture once hyprctl has acknowledged it
@@ -141,7 +140,7 @@ PanelWindow {
         onTriggered: root.captureArmed = true
     }
 
-    Component.onDestruction: root.setCursorHidden(false)
+    Component.onDestruction: root.restoreCursor()
 
     ScreencopyView { // Frozen screen content
         id: screencopy
@@ -158,7 +157,7 @@ PanelWindow {
         captureSource: root.captureArmed ? root.screen : null
 
         onHasContentChanged: if (hasContent)
-            root.setCursorHidden(false)
+            root.restoreCursor()
 
         Behavior on scale {
             enabled: !root.panning
@@ -177,18 +176,13 @@ PanelWindow {
     // Dim everything but the spotlight
     Shape {
         anchors.fill: parent
-        visible: root.dimEnabled && screencopy.hasContent
-        opacity: root.dimEnabled ? 1 : 0
+        visible: root.spotlightActive
         preferredRendererType: Shape.CurveRenderer
         asynchronous: false
 
-        Behavior on opacity {
-            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-        }
-
         ShapePath {
             fillRule: ShapePath.OddEvenFill
-            fillColor: ColorUtils.transparentize("black", 0.55)
+            fillColor: Appearance.colors.colScrim
             strokeWidth: -1
 
             PathMove {
@@ -226,29 +220,35 @@ PanelWindow {
     // The ring itself
     Rectangle {
         id: spotlight
-        visible: screencopy.hasContent
+        visible: root.spotlightActive
         width: root.displayRadius * 2
         height: width
         radius: width / 2
         x: root.cursorX - width / 2
         y: root.cursorY - height / 2
         color: "transparent"
-        border.width: 3
+        border.width: Appearance.sizes.spotlightBorderWidth
         border.color: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.3)
     }
 
+    // A keyboard tool switch should use the current pointer even after drawing.
+    HoverHandler {
+        onPointChanged: {
+            root.cursorX = point.position.x;
+            root.cursorY = point.position.y;
+        }
+    }
+
     MouseArea {
+        enabled: toolbar.navigating && screencopy.hasContent
         anchors.fill: parent
-        hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.ArrowCursor
+        cursorShape: root.panning ? Qt.ClosedHandCursor : toolbar.tool === "zoom" ? Qt.OpenHandCursor : Qt.ArrowCursor
 
         property real lastX: 0
         property real lastY: 0
 
         onPositionChanged: mouse => {
-            root.cursorX = mouse.x;
-            root.cursorY = mouse.y;
             if (root.panning) {
                 root.contentX += mouse.x - lastX;
                 root.contentY += mouse.y - lastY;
@@ -260,12 +260,17 @@ PanelWindow {
 
         onPressed: mouse => {
             if (mouse.button === Qt.RightButton) {
-                root.dismiss();
+                if (drawing.canClear)
+                    drawing.begin(mouse);
+                else
+                    root.dismiss();
                 return;
             }
-            lastX = mouse.x;
-            lastY = mouse.y;
-            root.panning = true;
+            if (!root.spotlightActive) {
+                lastX = mouse.x;
+                lastY = mouse.y;
+                root.panning = true;
+            }
         }
 
         onReleased: root.panning = false
@@ -277,74 +282,84 @@ PanelWindow {
             const steps = event.angleDelta.y !== 0 ? event.angleDelta.y / 120 : event.pixelDelta.y / 50;
             if (steps === 0)
                 return;
-            if (event.modifiers & Qt.ControlModifier) {
+            if (root.spotlightActive) {
                 // Resize the pointer ring instead of zooming
-                const radius = root.spotlightRadius * Math.pow(root.ringStep, steps * -1);
+                const radius = root.spotlightRadius * Math.pow(root.ringStep, -steps);
                 root.spotlightRadius = Math.min(root.maxSpotlightRadius, Math.max(root.minSpotlightRadius, radius));
                 return;
             }
-            root.cursorX = event.x;
-            root.cursorY = event.y;
             root.zoomAt(event.x, event.y, Math.pow(root.zoomStep, steps));
         }
     }
 
-    Item { // Keyboard handling
+    DrawingSurface {
+        id: drawing
         anchors.fill: parent
-        focus: true
+        frame: screencopy
+        toolbar: toolbar
+        enabled: screencopy.hasContent
+    }
 
+    // Keep the controls in screen space while the annotations follow the capture.
+    MouseArea {
+        anchors.fill: toolbar
+        scale: toolbar.scale
+        visible: toolbar.visible
+        acceptedButtons: Qt.AllButtons
+    }
+
+    DrawingToolbar {
+        id: toolbar
+        property bool hidden: false
+        visible: screencopy.hasContent && !hidden
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: atBottom ? parent.height - height - Appearance.spacing.lg : Appearance.spacing.lg
+        scale: Math.min(1, (root.width - 2 * Appearance.spacing.s) / implicitWidth)
+        canUndo: drawing.canUndo
+        canRedo: drawing.canRedo
+        canClear: drawing.canClear
+        onToolChanged: drawing.finishText()
+        onUndo: drawing.undo()
+        onRedo: drawing.redo()
+        onClearAll: drawing.clearAll()
+        onDismiss: root.dismiss()
+    }
+
+    Item {
+        focus: !drawing.editing
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Escape || event.key === Qt.Key_Q) {
-                root.dismiss();
+                if (drawing.draft)
+                    drawing.cancelDrag();
+                else
+                    root.dismiss();
+            } else if (drawing.draft || root.panning) {
+                return;
+            } else if (event.matches(StandardKey.Redo) || (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_Y)) {
+                drawing.redo();
+            } else if (event.matches(StandardKey.Undo)) {
+                drawing.undo();
+            } else if (event.key === Qt.Key_Delete) {
+                drawing.clearAll();
+            } else if (event.key === Qt.Key_Tab) {
+                toolbar.hidden = !toolbar.hidden;
             } else if (event.key === Qt.Key_Plus || event.key === Qt.Key_Equal) {
                 root.zoomAt(root.cursorX, root.cursorY, root.zoomStep);
             } else if (event.key === Qt.Key_Minus) {
                 root.zoomAt(root.cursorX, root.cursorY, 1 / root.zoomStep);
-            } else if (event.key === Qt.Key_0 || event.key === Qt.Key_R) {
+            } else if (event.key === Qt.Key_0) {
                 root.reset();
-            } else if (event.key === Qt.Key_D) {
-                root.dimEnabled = !root.dimEnabled;
+            } else if (event.key === Qt.Key_S) {
+                toolbar.sizeIndex = (toolbar.sizeIndex + 1) % 3;
+            } else if (event.key >= Qt.Key_1 && event.key < Qt.Key_1 + toolbar.palette.length) {
+                toolbar.colorIndex = event.key - Qt.Key_1;
             } else {
-                return;
+                const tool = toolbar.tools.find(t => t.key.charCodeAt(0) === event.key);
+                if (!tool)
+                    return;
+                toolbar.tool = tool.name;
             }
             event.accepted = true;
-        }
-    }
-
-    // Fading hint
-    Rectangle {
-        id: hint
-        visible: screencopy.hasContent
-        anchors {
-            horizontalCenter: parent.horizontalCenter
-            bottom: parent.bottom
-            bottomMargin: Appearance.sizes.elevationMargin * 2
-        }
-        implicitWidth: hintText.implicitWidth + 32
-        implicitHeight: hintText.implicitHeight + 16
-        radius: Appearance.rounding.full
-        color: Appearance.colors.colLayer0
-
-        StyledText {
-            id: hintText
-            anchors.centerIn: parent
-            color: Appearance.colors.colOnLayer0
-            font.pixelSize: Appearance.font.pixelSize.smaller
-            text: "Scroll to zoom · Drag to pan · Ctrl+Scroll ring size · D dim · R reset · Esc close"
-        }
-
-        opacity: 1
-        SequentialAnimation on opacity {
-            running: screencopy.hasContent
-            PauseAnimation {
-                duration: 4000
-            }
-            NumberAnimation {
-                to: 0
-                duration: Appearance.animation.elementMoveExit.duration
-                easing.type: Appearance.animation.elementMoveExit.type
-                easing.bezierCurve: Appearance.animation.elementMoveExit.bezierCurve
-            }
         }
     }
 }

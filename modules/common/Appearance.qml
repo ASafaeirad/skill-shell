@@ -412,6 +412,11 @@ Singleton {
     }
 
     sizes: QtObject {
+        property real spotlightRadius: 90
+        property real spotlightMinRadius: 30
+        property real spotlightBorderWidth: 3
+        property real annotationStroke: 4
+        property real annotationTextSize: 30
         property real controlPanelRowHeight: 44 // one slider with its icon and figure
         property real controlPanelValueWidth: 48
         property real controlPanelLabelWidth: 64

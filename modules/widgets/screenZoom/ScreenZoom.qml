@@ -1,38 +1,25 @@
 pragma ComponentBehavior: Bound
 
-import qs
-import qs.modules.common.widgets
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Hyprland
+import qs.modules.common.widgets
 
 Panel {
     id: root
     name: "screenZoom"
-    description: "Freeze the screen and zoom into the pointer"
+    description: "Zoom, spotlight and annotate the focused screen"
 
-    readonly property var currentScreen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? null
+    property var targetScreen
+    onAboutToOpen: {
+        if (!opened)
+            targetScreen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0];
+    }
 
     Loader {
-        id: zoomLoader
-        property var lockedScreen
-        active: false
-
-        Connections {
-            target: root
-            function onOpenedChanged() {
-                if (!root.opened) {
-                    zoomLoader.active = false;
-                } else {
-                    zoomLoader.lockedScreen = root.currentScreen;
-                    zoomLoader.active = true;
-                }
-            }
-        }
-
+        active: root.opened
         sourceComponent: ScreenZoomPanel {
-            screen: zoomLoader.lockedScreen
+            screen: root.targetScreen
             onDismiss: root.close()
         }
     }
